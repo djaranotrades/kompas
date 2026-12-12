@@ -297,7 +297,7 @@ html.no-motion #scene{translate:none}
 html.no-motion *{animation:none!important;transition:none!important}
 @media (max-width:760px){
   .k-cal{gap:3px}.k-cal__d{min-height:58px;padding:5px 3px;border-radius:var(--radius-sm)}
-  .k-cal__d b{font-size:11px;line-height:15px;font-family:var(--font-sans);letter-spacing:-.03em;text-overflow:clip}.k-cal__d .f{display:none}.k-cal__d .s{display:inline}.k-cal__d .s.t{font-size:9.5px}.k-cal__d .n{display:none}
+  .k-cal__d b{font-size:11px;line-height:15px;font-family:var(--font-sans);letter-spacing:-.03em;text-overflow:clip}.k-cal__d .f{display:none}.k-cal__d .s{display:inline}.k-cal__d .s.t{font-size:9.5px}.k-cal__d .n{font-size:9.5px;line-height:12px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:clip}
   .k-toast{bottom:calc(96px + env(safe-area-inset-bottom))}
   .k-brk{grid-template-columns:minmax(80px,1fr) minmax(40px,1fr) auto}
 }
@@ -1305,7 +1305,7 @@ V.calendar = ym => {
   for (let w = monOf(first); w < next; w = addDays(w, 7)) {
     for (let i = 0; i < 7; i++) {
       const d = addDays(w, i), k = ymd(d), a = ts.filter(t => t.tOut.startsWith(k)), v = a.length ? usum(a) : null, note = DATA.days?.[k];
-      cells += `<button type="button" class="k-cal__d${d.getMonth() !== m - 1 ? ' k-cal__d--out' : ''}${k === today ? ' k-cal__d--today' : ''}${tone(v)}" data-go="day" data-arg="${k}" aria-label="${fmtDay(k + 'T12:00')}${a.length ? ', ' + fmtU(v) : ''}"><span>${d.getDate()}${note?.mood || note?.notes ? ' ·' : ''}</span>${a.length ? `${v == null ? '<b class="k-muted">–</b>' : amt(v)}<span class="k-muted n">${a.length} trade${a.length > 1 ? 's' : ''}</span>` : ''}</button>`;
+      cells += `<button type="button" class="k-cal__d${d.getMonth() !== m - 1 ? ' k-cal__d--out' : ''}${k === today ? ' k-cal__d--today' : ''}${tone(v)}" data-go="day" data-arg="${k}" aria-label="${fmtDay(k + 'T12:00')}${a.length ? ', ' + fmtU(v) : ''}"><span>${d.getDate()}${note?.mood || note?.notes ? ' ·' : ''}</span>${a.length ? `${v == null ? '<b class="k-muted">–</b>' : amt(v)}<span class="k-muted n">${a.length}<span class="f"> trade${a.length > 1 ? 's' : ''}</span><span class="s">×</span></span>` : ''}</button>`;
     }
     const wa = between(ts, w, addDays(w, 7)), wv = wa.length ? usum(wa) : null, wk = ymd(w);
     cells += `<button type="button" class="k-cal__d k-cal__d--wk" data-go="review" data-arg="${wk}" aria-label="Weekly review, week of ${fmtDay(wk + 'T12:00')}"><span class="k-label">Week${reviewed(wk) ? ' ✎' : ''}</span>${wv != null ? amt(wv) : '<b class="k-muted">–</b>'}</button>`;
