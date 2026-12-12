@@ -52,15 +52,17 @@ header .k-nav{padding:0;background:none;border:0;box-shadow:none}
 .tod{min-height:40px;padding:0 14px;font-size:13px}
 .icon-btn{width:44px;height:44px;padding:0}
 .icon-btn svg{width:18px;height:18px}
-main{position:relative;z-index:1;min-height:100vh;padding:104px 40px 32px 48px;display:grid;grid-template-columns:minmax(0,640px) 1fr minmax(0,380px);gap:24px;align-items:start}
+main{position:relative;z-index:1;height:var(--vh,100vh);padding:112px 40px 40px 56px;display:grid;grid-template-columns:minmax(0,640px) 1fr minmax(0,360px);gap:24px;align-items:stretch}
+.col-l{justify-content:space-between}
+.hero-wrap{display:flex;flex-direction:column;gap:28px;margin-top:4vh}
 .col{display:flex;flex-direction:column;gap:24px}
 .col-r{grid-column:3}
 .hero{padding:0;text-shadow:0 1px 18px var(--hero-shadow)}
-.hero h1{margin:8px 0 10px;font:600 68px/1 var(--font-serif)}
+.hero h1{margin:10px 0 14px;font:600 84px/.95 var(--font-serif)}
 .hero p{margin:0 0 18px;max-width:460px;font-size:18px;line-height:1.5}
 .hero .k-label{color:var(--ink)}
 .row-btns{display:flex;gap:10px;flex-wrap:wrap}
-.stats{display:flex;align-self:stretch;max-width:440px;padding:18px 0;border-radius:var(--radius-lg)}
+.stats{display:flex;max-width:460px;padding:18px 0;border-radius:var(--radius-lg)}
 .stats>div{flex:1;padding:0 12px;text-align:center}
 .stats>div+div{border-left:1px solid var(--track)}
 .stats b{display:block;font:600 34px/38px var(--font-serif)}
@@ -70,18 +72,29 @@ main{position:relative;z-index:1;min-height:100vh;padding:104px 40px 32px 48px;d
 .goal{margin-bottom:12px}.goal:last-of-type{margin-bottom:0}
 .goal-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
 .badges{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--track)}
-.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
+.quick .qtile{padding:10px 12px;gap:2px}
 .qtile{display:flex;flex-direction:column;gap:4px;padding:14px 14px 12px;border-radius:var(--radius-md);text-decoration:none;color:var(--ink)}
 .qtile b{font:600 20px/24px var(--font-serif)}
 .qtile:hover{background:var(--glass-strong)}
-.trades-card{max-width:440px}
+.trades-strip{display:flex;align-items:stretch;gap:4px;padding:8px;max-width:640px}
+.trades-strip .ts-head{display:flex;flex-direction:column;justify-content:center;padding:6px 16px 6px 12px;border-right:1px solid var(--track)}
+.trades-strip .ts-head b{font:600 20px/24px var(--font-serif)}
+.trades-strip .ts-head a{font-size:12px;font-weight:600;color:var(--ink-muted);text-decoration:none}
+.tchip{flex:1;min-width:0;padding:8px 12px;border-radius:var(--radius-md)}
+.tchip b{display:block;font:600 20px/24px var(--font-serif)}
+.tchip span{display:block;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tchip small{font-size:12px;color:var(--ink-muted)}
 .tabbar{display:none}
 
-@media (max-width:1180px){main{grid-template-columns:minmax(0,1fr) minmax(0,360px)}.col-r{grid-column:2}.hero h1{font-size:60px}}
+@media (max-width:1180px){main{grid-template-columns:minmax(0,1fr) minmax(0,340px)}.col-r{grid-column:2}.hero h1{font-size:60px}}
 @media (max-width:760px){
   header{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;padding:6px 6px 6px 18px;border-radius:var(--radius-md)}
   header .k-nav,.hdr-add{display:none}
-  main{grid-template-columns:1fr;padding:calc(84px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+  main{height:auto;grid-template-columns:1fr;padding:calc(84px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+  .hero-wrap{gap:14px;margin-top:0}
+  .trades-strip{flex-wrap:wrap}.trades-strip .ts-head{flex-basis:100%;flex-direction:row;justify-content:space-between;border-right:0;padding:4px 8px 8px}
+  .tchip{flex-basis:30%}
   .col-r{grid-column:1}
   .col{gap:14px}
   .hero h1{font-size:36px}.hero p{font-size:16px;margin-bottom:14px}
@@ -135,22 +148,24 @@ main{position:relative;z-index:1;min-height:100vh;padding:104px 40px 32px 48px;d
   </header>
 
   <main>
-    <div class="col">
+    <div class="col col-l">
       <div class="spacer"></div>
-      <section class="hero rise">
-        <div class="k-label" id="monthLabel"></div>
-        <h1 id="arcTitle"></h1>
-        <p id="arcLine"></p>
-        <div class="row-btns"><a class="k-btn" href="#">Weekly review</a><a class="k-btn k-btn--glass" href="#">Calendar</a></div>
-      </section>
-      <section class="k-glass stats rise" style="animation-delay:.08s" aria-label="This month">
-        <div><b id="sMonth"></b><span class="k-label">Month</span></div>
-        <div><b id="sWin"></b><span class="k-label">Win rate</span></div>
-        <div><b id="sPlan"></b><span class="k-label">Plan kept</span></div>
-      </section>
-      <section class="k-glass k-glass--strong card trades-card rise" style="animation-delay:.16s" aria-label="Latest trades">
-        <h2>Latest trades <a href="#">All trades</a></h2>
-        <div id="trades"></div>
+      <div class="hero-wrap">
+        <section class="hero rise">
+          <div class="k-label" id="monthLabel"></div>
+          <h1 id="arcTitle"></h1>
+          <p id="arcLine"></p>
+          <div class="row-btns"><a class="k-btn" href="#">Weekly review</a><a class="k-btn k-btn--glass" href="#">Calendar</a></div>
+        </section>
+        <section class="k-glass stats rise" style="animation-delay:.08s" aria-label="This month">
+          <div><b id="sMonth"></b><span class="k-label">Month</span></div>
+          <div><b id="sWin"></b><span class="k-label">Win rate</span></div>
+          <div><b id="sPlan"></b><span class="k-label">Plan kept</span></div>
+        </section>
+      </div>
+      <section class="k-glass trades-strip rise" style="animation-delay:.16s" aria-label="Latest trades">
+        <div class="ts-head"><b>Latest trades</b><a href="#">All trades →</a></div>
+        <div id="trades" style="display:contents"></div>
       </section>
     </div>
     <div class="col col-r">
@@ -209,6 +224,14 @@ $('tod').onclick = () => { paint.manual = true; tod =TODS[(TODS.indexOf(tod) + 1
 addEventListener('resize', () => { clearTimeout(paint.t); paint.t = setTimeout(paint, 300); });
 setInterval(() => { const t = todNow(); if (t !== tod && !paint.manual) { tod = t; paint(); } }, 60000);
 
+// ---- fluid scale: laid out at 1440×900, scaled up on bigger screens ----
+function fit() {
+  const desk = innerWidth > 760, z = desk ? Math.min(2, Math.max(1, Math.min(innerWidth / 1440, innerHeight / 900))) : 1;
+  $('app').style.zoom = z;
+  document.documentElement.style.setProperty('--vh', innerHeight / z + 'px');
+}
+fit(); addEventListener('resize', fit);
+
 // ---- Home ----
 const eur = n => (n < 0 ? '−€' : n > 0 ? '+€' : '€') + Math.abs(n).toFixed(2);
 const pct = n => Math.round(n * 100) + '%';
@@ -236,9 +259,9 @@ function renderHome(data) {
   const tiles = [
     ['Week', eur(wNet), `${week.length} trades · ${week.filter(t => t.net > 0).length} won`, wNet >= 0 ? 'k-gain' : 'k-loss'],
     ['Review', 'Sunday', 'Close your week', ''],
-    ['Insight', avg(w) ? (avg(w) / (avg(l) || 1)).toFixed(1) + '×' : '–', 'avg win vs avg loss', '']
+    ['Insight', avg(w) ? (avg(w) / (avg(l) || 1)).toFixed(1) + '×' : '–', 'average win vs average loss', '']
   ];
-  $('quick').innerHTML = tiles.map(([k, v, sub, cls]) => `<a class="qtile" href="#"><span class="k-label">${k}</span><b class="${cls}">${v}</b><span class="k-muted" style="font-size:12px;line-height:16px">${sub}</span></a>`).join('');
+  $('quick').innerHTML = tiles.map(([k, v, sub, cls]) => `<a class="qtile" href="#" title="${sub}"><span class="k-label">${k}</span><b class="${cls}">${v}</b></a>`).join('');
   $('sMonth').textContent = eur(net);
   $('sMonth').className = net >= 0 ? 'k-gain' : 'k-loss';
   $('sWin').textContent = month.length ? pct(wins / month.length) : '–';
@@ -251,8 +274,8 @@ function renderHome(data) {
   $('badges').innerHTML = (data.badges || []).map(b =>
     `<span class="k-badge${b.earned ? '' : ' k-badge--locked'}" title="${esc(b.name)}">${b.earned ? esc(b.icon) : '?'}</span>`).join('');
 
-  $('trades').innerHTML = [...data.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 4).map(t =>
-    `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)}${t.exit === 'hand' ? ' · closed by hand' : ''}</small></span><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b></div>`).join('');
+  $('trades').innerHTML = [...data.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 3).map(t =>
+    `<div class="tchip"><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b><span><strong>${esc(t.sym)}</strong> ${t.dir > 0 ? 'long' : 'short'}</span><small>${fmtDay(t.tOut)}</small></div>`).join('');
 }
 
 async function openApp(data) {
