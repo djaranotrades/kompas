@@ -901,6 +901,8 @@ async function saveNow() {
         const r = await api('journal.json'); if (!r.ok) throw e;
         const j = await r.json(), other = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), ch => ch.charCodeAt(0))));
         DATA.reviews = { ...(other.reviews || {}), ...(DATA.reviews || {}) };
+        const mine = new Map(DATA.trades.map(t => [t.id, t])); // keep trades and filled-in fields (stop, R) that only the other side has
+        for (const o of other.trades || []) { const m = mine.get(o.id); if (!m) DATA.trades.push(o); else for (const k in o) if (m[k] == null && o[k] != null) m[k] = o[k]; }
         SHA = j.sha; SHA = await put();
       }
       saveNow.dirty = false;
@@ -1529,19 +1531,21 @@ async function importFiles(files, out) {
   for (const t of tb) if (t.sl == null && t.tIn && S.length) { const st = S.filter(o => o.s === t.sym && o.dir === t.dir && o.t >= t.tIn && (!t.tOut || o.t <= t.tOut)).sort((a, b) => a.t.localeCompare(b.t))[0]; if (st) t.sl = st.p; }
   const built = [...tb, ...generic].map(t => fromBuilt(t, balAt)).filter(Boolean);
   const prev = structuredClone(DATA.trades), byId = new Map(DATA.trades.map(t => [t.id, t]));
-  let added = 0, updated = 0;
+  let added = 0, updated = 0; const touched = new Set();
   for (const n of built) {
     const cur = byId.get(n.id);
-    if (!cur) { DATA.trades.push(n); added++; continue; }
+    if (!cur) { DATA.trades.push(n); added++; touched.add(n.id); continue; }
     const keep = Object.fromEntries(MINE.filter(k => cur[k] != null).map(k => [k, cur[k]]));
     const next = { ...cur, ...n, ...keep };
     if (keep.sl != null && next.entry != null && next.exitPx != null && next.entry !== keep.sl) next.r = Math.round((next.exitPx - next.entry) * next.dir / Math.abs(next.entry - keep.sl) * 100) / 100;
-    if (JSON.stringify(next) !== JSON.stringify(cur)) { Object.assign(cur, next); updated++; }
+    if (JSON.stringify(next) !== JSON.stringify(cur)) { Object.assign(cur, next); updated++; touched.add(n.id); }
   }
   const prevRaw = RAW; RAW = raw;
   try { await saveRaw(); } catch (e) { RAW = prevRaw; DATA.trades = prev; out.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   LASTIMPORT = { prev, prevRaw };
   changed();
+  const noR = DATA.trades.filter(t => touched.has(t.id) && !t.open && !t.del && t.r == null && t.sl == null).length;
+  if (noR) lines.push(['No R yet', `${noR} trade${noR === 1 ? ' has' : 's have'} no stop loss in these files. Drop your order history too (it holds your stops), or add the stop on the trade.`]);
   IMPSUM = `<div class="k-imp">${lines.map(([f, m]) => `<div><b>${esc(f)}</b><span class="k-muted">${esc(m)}</span></div>`).join('')}<p><b>${added} new trade${added === 1 ? '' : 's'}</b>${updated ? `, ${updated} updated` : ''}. Your own notes stay as they were.</p></div>`; ($('drawerBody').querySelector('[data-imp]') || out).innerHTML = IMPSUM;
   if (ask.length) mapForm(...ask[0], $('drawerBody').querySelector('[data-imp]') || out);
   toast(`${added} new trade${added === 1 ? '' : 's'} added.`, (added || updated) ? async () => { DATA.trades = LASTIMPORT.prev; RAW = LASTIMPORT.prevRaw; LASTIMPORT = null; try { await saveRaw(); } catch {} changed(); render(true); } : null);
