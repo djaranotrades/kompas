@@ -26,6 +26,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
 body{touch-action:pan-y pinch-zoom}
+html:has(body.drawer-open),body.drawer-open{overflow:hidden} /* the open drawer scrolls, not the page behind it */
 body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit-font-smoothing:antialiased}
 #scene{position:fixed;inset:0;background:#5d6f80 60% 50%/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 40s ease-in-out infinite alternate;translate:var(--px,0) var(--py,0);transition:opacity 1.2s ease,translate 1.2s cubic-bezier(.2,.8,.2,1)}
 @keyframes drift{from{transform:scale(1.05)}to{transform:scale(1.09) translate(-.8%,-.6%)}}
@@ -131,7 +132,7 @@ main[data-layout="a"] .a-ins{display:none}
 .k-drawer__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 14px 24px;border-bottom:1px solid var(--track)}
 .k-drawer__head h2{margin:0;font:600 30px/34px var(--font-serif)}
 .k-drawer__tools{display:flex;gap:8px}
-.k-drawer__body{flex:1;overflow:auto;padding:8px 24px 24px}
+.k-drawer__body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 24px 24px}
 body.drawer-full main{opacity:0;pointer-events:none}
 body.drawer-open .a-ins{opacity:0;pointer-events:none}
 main,.a-ins{transition:opacity .3s}
