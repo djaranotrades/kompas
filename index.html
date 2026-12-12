@@ -840,7 +840,7 @@ let unit = (() => { try { return localStorage.getItem('kompas-unit') || 'eur'; }
 const setUnit = u => { unit = u; try { localStorage.setItem('kompas-unit', u); } catch {} };
 const uval = t => unit === 'eur' ? t.net : unit === 'pct' ? t.pct ?? null : t.r ?? null;
 const usum = ts => { const v = ts.map(uval).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
-const fmtU = (v, short) => v == null ? '–' : unit === 'eur' ? (short ? (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)) : eur(v)) : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(short ? (unit === 'r' && Math.abs(v) < 10 ? 1 : 0) : unit === 'r' ? 2 : 1) + (unit === 'r' ? 'R' : '%');
+const fmtU = (v, short) => v == null ? '–' : unit === 'eur' ? (short ? (v >= 0 ? '+' : '−') + '€' + Math.abs(Math.round(v)) : eur(v)) : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(short ? (unit === 'r' && Math.abs(v) < 10 ? 1 : 0) : unit === 'r' ? 2 : 1) + (unit === 'r' ? 'R' : '%');
 const unitChips = () => `<div class="k-chips" style="justify-content:center">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div>`;
 const bindUnits = el => el.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => { setUnit(b.dataset.unit); render(true); });
 
