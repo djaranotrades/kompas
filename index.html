@@ -507,6 +507,22 @@ function readFile(name,text,now=isoLocal(new Date())){
       else if(/cash (in|out)/i.test(d))rows.push({x:'M',...base});}
     return{kind:'txn',rows};
   }
+  const nq=v=>num(String(v).replace(/^'/,'')),EX={'stop loss':'stop','take profit':'target'};
+  if(head.includes('closeprice')&&head.includes('actionedby')&&head.includes('result')){ // Trade Nation "Trading Platform" transaction history (newer export)
+    const c={d:ix('description'),s:ix('market'),q:ix('quantity'),op:ix('entryprice'),cl:ix('closeprice'),ab:ix('actionedby'),t:ix('date'),pl:ix('result'),id:ix('reference')},rows=[];
+    for(const r of body){const d=g(r,c.d),t=fromLondon(toTime(g(r,c.t))),s=tnSym(g(r,c.s));if(!t)continue;
+      const base={pl:nq(g(r,c.pl)),c:({JP225:'USD',SMI:'EUR'})[s]||quoteOf(s)||'EUR',b:null,t,id:g(r,c.id)}; // ponytail: b null, this export has no account balance
+      if(/^funds (in|out)$/i.test(d)){const q=nq(g(r,c.q));if(q)rows.push({x:'T',s,q,to:null,op:nq(g(r,c.op)),cl:nq(g(r,c.cl)),et:EX[g(r,c.ab).toLowerCase()]||'hand',...base})}
+      else if(/funding|adjustment/i.test(d))rows.push({x:'F',s,...base})}
+    return{kind:'txn',rows};
+  }
+  if(head.includes('actionedby')&&head.includes('stop')&&head.includes('limit')&&head.includes('description')){ // Trade Nation "Trading Platform" order history: openings + stops
+    const c={d:ix('description'),s:ix('market'),dr:ix('direction'),p:ix('price'),st:ix('stop'),t:ix('date')},opens=[];
+    for(const r of body){const d=g(r,c.d).toLowerCase(),t=fromLondon(toTime(g(r,c.t)));if(!t)continue;const s=tnSym(g(r,c.s)),dir=/sell/i.test(g(r,c.dr))?-1:1;
+      if(d==='position opened')opens.push({x:'O',s,dir,p:nq(g(r,c.p)),t});
+      else if(/^stop loss( & take profit)? added$|^stop loss amended$/.test(d)&&nq(g(r,c.st))!=null)opens.push({x:'S',s,dir:-dir,p:nq(g(r,c.st)),t})}
+    return{kind:'opens',opens};
+  }
   if(head.includes('orderid')&&head.includes('status')&&head.includes('type')){
     const c={s:ix('symbol'),sd:ix('side'),ty:ix('type'),q:ix('qty'),fq:ix('filledqty'),lp:ix('limitprice'),sp:ix('stopprice'),fp:ix('avgfillprice'),st:ix('status'),t:ix('updatetime'),pl:ix('pl'),id:ix('orderid'),tp:ix('takeprofit'),sl:ix('stoploss')};
     const TY={market:'MKT',limit:'LMT',stop:'STP',stoplimit:'STP',stoploss:'SL',takeprofit:'TP'};
@@ -606,15 +622,17 @@ function buildTrades(fills,snap={},acct='EUR'){
 function remember(known={},pos,at){const k={...known},old=new Date(Date.now()-120*864e5).toISOString().slice(0,10);for(const p of pos){const id=p.sym+'|'+p.dir+'|'+p.price;if(!(k[id]?.at>at))k[id]={sl:p.sl,tp:p.tp,at}}for(const i in k)if(k[i].at<old)delete k[i];return k}
 const txnKey=r=>[r.x,r.id,r.t,r.pl,r.c].join('|');
 // value of 1 unit of currency c in the account currency, from the broker's own conversions nearest in time
+// ponytail: rough EUR rates, only used when the files have no conversion rows (newer Trade Nation export); real conversions win
+const FXEUR={USD:.86,GBP:1.14,JPY:.0055,CAD:.62,AUD:.57,NZD:.5,CHF:1.07};
 function rateFn(rows,acct){const L={};for(const r of rows)if(r.x==='C'&&r.r){if(r.to===acct)(L[r.f]||=[]).push([ms(r.t),r.r]);else if(r.f===acct)(L[r.to]||=[]).push([ms(r.t),1/r.r])}
   for(const k in L)L[k].sort((a,b)=>a[0]-b[0]);
-  return(c,t)=>{if(c===acct)return 1;const a=L[c];if(!a)return null;const x=ms(t);let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi)>>1;a[m][0]<x?lo=m+1:hi=m}
+  return(c,t)=>{if(c===acct)return 1;const a=L[c];if(!a)return acct==='EUR'?FXEUR[c]??null:null;const x=ms(t);let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi)>>1;a[m][0]<x?lo=m+1:hi=m}
     return lo>0&&Math.abs(a[lo-1][0]-x)<Math.abs(a[lo][0]-x)?a[lo-1][1]:a[lo][1]}}
 // settled trades from the transaction history: one position = same market, side, open time and open price (partial closes are added up)
 function buildTxn(rows,rate){const G=new Map();for(const r of rows)if(r.x==='T'&&r.q){const k=[r.s,Math.sign(r.q),r.to,r.op].join('|');if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
   return[...G].map(([k,a])=>{a.sort((x,y)=>x.t<y.t?-1:1);const q=a.reduce((s,r)=>s+Math.abs(r.q),0),f=a[0],k2=a.map(r=>rate(r.c,r.t));
     const pnl=k2.every(x=>x!=null)?r2(a.reduce((s,r,i)=>s+r.pl*k2[i],0)):null;
-    return{id:'tt'+hash(k),src:'tnx',sym:f.s,dir:Math.sign(f.q),qty:+q.toFixed(6),tIn:f.to,tOut:a.at(-1).t,entry:f.op,exit:+(a.reduce((s,r)=>s+Math.abs(r.q)*r.cl,0)/q).toPrecision(10),pnl,pnlSrc:pnl==null?null:'broker',open:false,xt:a.map(r=>[r.t,r.cl])}})}
+    return{id:'tt'+hash(k),src:'tnx',sym:f.s,dir:Math.sign(f.q),qty:+q.toFixed(6),tIn:f.to,tOut:a.at(-1).t,entry:f.op,exit:+(a.reduce((s,r)=>s+Math.abs(r.q)*r.cl,0)/q).toPrecision(10),pnl,pnlSrc:pnl==null?null:'broker',open:false,exitType:a.at(-1).et,xt:a.map(r=>[r.t,r.cl])}})}
 // everything together: order history (stops, targets, how it ended) + transaction history (exact € results, funding) + open positions
 function buildAll(fills,txn,snap={},acct='EUR'){
   const rate=rateFn(txn,acct),at=snap.posAt;
@@ -1480,11 +1498,13 @@ async function importFiles(files, out) {
   out.innerHTML = '<p class="k-muted">Reading your files…</p>';
   const raw = structuredClone(await loadRaw()), lines = [], generic = [];
   const seenF = new Set(raw.fills.map(V1.fillKey)), seenX = new Set(raw.txn.map(V1.txnKey));
+  const seenId = new Set(raw.txn.map(r => r.x + r.id)), symC = Object.fromEntries(raw.txn.filter(r => r.x === 'T' && r.b !== null).map(r => [r.s, r.c])); // newer export: same broker reference = same row; settle currency learned from older files
   let tn = false;
   for (const f of files) {
     let p; try { p = V1.readFile(f.name, V1.decodeBytes(new Uint8Array(await f.arrayBuffer()))); } catch (e) { console.warn(e); p = { kind: 'unknown' }; }
     if (p.kind === 'orders') { let n = 0, d = 0; for (const x of p.fills) { const k = V1.fillKey(x); if (seenF.has(k)) { d++; continue; } seenF.add(k); raw.fills.push(x); n++; } tn = true; lines.push([f.name, `${n} new order rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
-    else if (p.kind === 'txn') { let n = 0, d = 0; for (const x of p.rows) { const k = V1.txnKey(x); if (seenX.has(k)) { d++; continue; } seenX.add(k); raw.txn.push(x); n++; } tn = true; lines.push([f.name, `${n} new rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
+    else if (p.kind === 'txn') { let n = 0, d = 0; for (const x of p.rows) { if (x.b === null) { if (seenId.has(x.x + x.id)) { d++; continue; } x.c = symC[x.s] || x.c; } const k = V1.txnKey(x); if (seenX.has(k)) { d++; continue; } seenId.add(x.x + x.id); seenX.add(k); raw.txn.push(x); n++; } tn = true; lines.push([f.name, `${n} new rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
+    else if (p.kind === 'opens') { raw.opens ||= []; const ok = new Set(raw.opens.map(o => [o.x, o.s, o.dir, o.p, o.t].join('|'))); let n = 0; for (const o of p.opens) { const k = [o.x, o.s, o.dir, o.p, o.t].join('|'); if (ok.has(k)) continue; ok.add(k); raw.opens.push(o); n++; } tn = true; lines.push([f.name, `${n} new openings and stops`]); }
     else if (p.kind === 'positions') { raw.snap = { ...raw.snap, pos: p.pos, posAt: p.at }; raw.ccy ||= p.pos.find(x => x.ccy)?.ccy; tn = true; lines.push([f.name, `${p.pos.length} open positions`]); }
     else if (p.kind === 'pending' || p.kind === 'account' || p.kind === 'log') lines.push([f.name, 'not needed, skipped']);
     else if (p.kind === 'trades') { generic.push(...p.trades); lines.push([f.name, `${p.trades.length} trade rows`]); }
@@ -1492,7 +1512,12 @@ async function importFiles(files, out) {
   }
   const ccy = raw.ccy || 'EUR', B = raw.txn.filter(r => r.c === ccy && r.b != null && r.t).sort((a, b) => a.t.localeCompare(b.t) || a.id - b.id), bt = B.map(r => r.t);
   const balAt = t => { let lo = 0, hi = bt.length; while (lo < hi) { const m = (lo + hi) >> 1; bt[m] < t ? lo = m + 1 : hi = m; } return lo ? B[lo - 1].b : B[0] ? B[0].b - (B[0].pl || 0) : null; };
-  const built = [...(tn ? V1.buildAll(raw.fills, raw.txn, raw.snap, ccy) : []), ...generic].map(t => fromBuilt(t, balAt)).filter(Boolean);
+  // newer Trade Nation export: the opening time and first stop come from the order history file
+  const O = (raw.opens || []).filter(o => o.x === 'O'), S = (raw.opens || []).filter(o => o.x === 'S');
+  for (const r of raw.txn) if (r.x === 'T' && !r.to) { const dir = Math.sign(r.q), o = O.filter(o => o.s === r.s && o.dir === dir && o.p === r.op && o.t <= r.t).sort((a, b) => b.t.localeCompare(a.t))[0]; if (o) r.to = o.t; }
+  const tb = tn ? V1.buildAll(raw.fills, raw.txn, raw.snap, ccy) : [];
+  for (const t of tb) if (t.sl == null && t.tIn && S.length) { const st = S.filter(o => o.s === t.sym && o.dir === t.dir && o.t >= t.tIn && (!t.tOut || o.t <= t.tOut)).sort((a, b) => a.t.localeCompare(b.t))[0]; if (st) t.sl = st.p; }
+  const built = [...tb, ...generic].map(t => fromBuilt(t, balAt)).filter(Boolean);
   const prev = structuredClone(DATA.trades), byId = new Map(DATA.trades.map(t => [t.id, t]));
   let added = 0, updated = 0;
   for (const n of built) {
@@ -1511,7 +1536,7 @@ async function importFiles(files, out) {
   toast(`${added} new trade${added === 1 ? '' : 's'} added.`, (added || updated) ? async () => { DATA.trades = LASTIMPORT.prev; RAW = LASTIMPORT.prevRaw; LASTIMPORT = null; try { await saveRaw(); } catch {} changed(); render(true); } : null);
 }
 V.add = () => ['Add trades', `
-  <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop your Trade Nation exports here (order history and transaction history). Rows you already have are skipped, and you can undo the last import.</p>
+  <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop your Trade Nation exports here: order history and transaction history, from TradingView or the Trading Platform. Drop both files together. Rows you already have are skipped, and you can undo the last import.</p>
     <label class="k-drop" data-drop><input type="file" accept=".csv,text/csv,text/plain" multiple hidden><b>Drop CSV files here</b><span class="k-muted">or tap to choose them</span></label>
     <div data-imp>${IMPSUM}</div></section>
   <section class="k-sec"><h3>By hand</h3>
