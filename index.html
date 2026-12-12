@@ -75,7 +75,7 @@ main{position:relative;z-index:1;padding:112px 48px 48px;display:grid;gap:24px;m
 .hero h1{margin:8px 0 10px;font:600 64px/1 var(--font-serif)}
 .hero p{margin:0 0 18px;max-width:520px;font-size:18px;line-height:1.5}
 .hero .k-label{color:var(--ink)}
-.row-btns{display:flex;gap:10px;flex-wrap:wrap}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#homeUnits{margin-left:auto}main[data-layout="a"] #homeUnits{margin-left:0}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .kpi{padding:16px 18px}
 .kpi b{display:block;font:600 30px/34px var(--font-serif);margin-top:4px}
@@ -373,7 +373,7 @@ html.no-motion #fx{display:none}
       <div class="k-label" id="monthLabel"></div>
       <h1 id="arcTitle"></h1>
       <p id="arcLine"></p>
-      <div class="row-btns"><a class="k-btn k-btn--glass" href="#" data-tab="review">Weekly review</a><a class="k-btn k-btn--glass" href="#" data-tab="calendar">Calendar</a></div>
+      <div class="row-btns"><a class="k-btn k-btn--glass" href="#" data-tab="review">Weekly review</a><a class="k-btn k-btn--glass" href="#" data-tab="calendar">Calendar</a><div class="k-chips" id="homeUnits" role="group" aria-label="Show results in"></div></div>
     </section>
     <section class="a-kpis kpis rise" style="animation-delay:.06s" aria-label="Key numbers" id="kpis"></section>
     <section class="a-ov k-glass k-expand rise" id="overview" data-open="true" style="animation-delay:.12s">
@@ -767,11 +767,11 @@ const sum = a => a.reduce((s, t) => s + t.net, 0);
 
 function renderOverview(month, now) {
   $('ovLabel').textContent = `${now.toLocaleDateString('en-GB', { month: 'long' })} overview`;
-  $('ovSum').textContent = `${eur(sum(month))} · ${month.length} trades · ${new Set(month.map(t => t.tOut.slice(0, 10))).size} trading days`;
+  $('ovSum').textContent = `${fmtU(usum(month))} · ${month.length} trades · ${new Set(month.map(t => t.tOut.slice(0, 10))).size} trading days`;
   // running total as a soft curve; one dot per trading day (filled = green day, ring = red day)
   const days = now.getDate(), ym = now.toISOString().slice(0, 7);
   const daily = Array.from({ length: days }, (_, i) => month.filter(t => t.tOut.startsWith(`${ym}-${String(i + 1).padStart(2, '0')}`)));
-  let run = 0; const cum = [0, ...daily.map(ts => (run += sum(ts)))];
+  let run = 0; const cum = [0, ...daily.map(ts => (run += usum(ts) || 0))];
   const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), span = hi - lo || 1;
   const X = i => 12 + i / days * 576, Y = v => 176 - (v - lo) / span * 150, z = Y(0);
   const P = cum.map((v, i) => [X(i), Y(v)]);
@@ -782,7 +782,7 @@ function renderOverview(month, now) {
   }
   const dots = daily.map((ts, i) => {
     if (!ts.length) return '';
-    const [x, y] = P[i + 1], g = sum(ts) >= 0;
+    const [x, y] = P[i + 1], g = (usum(ts) ?? sum(ts)) >= 0;
     return `<circle data-go="day" data-arg="${dkey(ts[0].tOut)}" cx="${x}" cy="${y}" r="16" fill="transparent"/><circle data-go="day" data-arg="${dkey(ts[0].tOut)}" cx="${x}" cy="${y}" r="5.5" fill="${g ? 'var(--gain)' : 'var(--glass-strong)'}" stroke="${g ? 'var(--glass-strong)' : 'var(--loss)'}" stroke-width="2.5"><title>${fmtDay(ts[0].tOut)} · ${eur(sum(ts))}</title></circle>`;
   }).join('');
   $('chart').innerHTML = `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
@@ -793,12 +793,12 @@ function renderOverview(month, now) {
   const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
   $('days').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d, i) => {
     const day = new Date(mon); day.setDate(mon.getDate() + i);
-    const ts = month.filter(t => t.tOut.startsWith(day.toLocaleDateString('sv'))), v = sum(ts);
-    return `<div class="day"${ts.length ? lnk('day', day.toLocaleDateString('sv')) : ''}>${d}<b class="${ts.length ? (v >= 0 ? 'k-gain' : 'k-loss') : 'k-muted'}">${ts.length ? eur(v) : '–'}</b></div>`;
+    const ts = month.filter(t => t.tOut.startsWith(day.toLocaleDateString('sv'))), v = usum(ts);
+    return `<div class="day"${ts.length ? lnk('day', day.toLocaleDateString('sv')) : ''}>${d}<b class="${ts.length && v != null ? (v >= 0 ? 'k-gain' : 'k-loss') : 'k-muted'}">${ts.length ? fmtU(v) : '–'}</b></div>`;
   }).join('');
-  const best = month.reduce((a, t) => !a || t.net > a.net ? t : a, null), worst = month.reduce((a, t) => !a || t.net < a.net ? t : a, null);
-  $('bw').innerHTML = best ? `<div${lnk('trade', best.id)}><div class="k-label">Best trade</div><b class="k-gain">${eur(best.net)}</b><span>${esc(best.sym)} · ${fmtDay(best.tOut)}</span></div>
-    <div${lnk('trade', worst.id)}><div class="k-label">Hardest trade</div><b class="k-loss">${eur(worst.net)}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div>` : '';
+  const bv = t => uval(t) ?? t.net, best = month.reduce((a, t) => !a || bv(t) > bv(a) ? t : a, null), worst = month.reduce((a, t) => !a || bv(t) < bv(a) ? t : a, null), ux = t => uval(t) == null ? eur(t.net) : fmtU(uval(t)); // ponytail: no R/% on a trade = show its €
+  $('bw').innerHTML = best ? `<div${lnk('trade', best.id)}><div class="k-label">Best trade</div><b class="k-gain">${ux(best)}</b><span>${esc(best.sym)} · ${fmtDay(best.tOut)}</span></div>
+    <div${lnk('trade', worst.id)}><div class="k-label">Hardest trade</div><b class="k-loss">${ux(worst)}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div>` : '';
 }
 
 // ---- layout: B (dashboard left) by default, A (centred) as a setting ----
@@ -867,7 +867,7 @@ const MOODS = ['Calm', 'Focused', 'Tired', 'Stressed', 'Happy'];
 const EXITS = { '': 'Not known', stop: 'Stop loss', target: 'Target', hand: 'By hand' };
 const lnk = (name, arg) => ` data-go="${name}"${arg != null ? ` data-arg="${esc(String(arg))}"` : ''} role="link" tabindex="0"`; // anything that opens a page
 const chip = (attrs, label, on) => `<button type="button" class="k-btn k-btn--chip" ${attrs} aria-pressed="${!!on}">${label}</button>`;
-const row = t => `<button type="button" class="k-trade" data-go="trade" data-arg="${esc(t.id)}"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}${t.shots?.length ? '<span class="k-tag">' + t.shots.length + ' shot' + (t.shots.length > 1 ? 's' : '') + '</span>' : ''}<small>${fmtDay(t.tOut)} · ${t.tOut.slice(11, 16)}${t.exit === 'hand' ? ' · closed by hand' : ''}${t.plan === false ? ' · off plan' : ''}${t.feeling ? ' · ' + esc(t.feeling) : ''}</small></span><b class="${cls(t.net)}">${eur(t.net)}</b></button>`;
+const row = t => `<button type="button" class="k-trade" data-go="trade" data-arg="${esc(t.id)}"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}${t.shots?.length ? '<span class="k-tag">' + t.shots.length + ' shot' + (t.shots.length > 1 ? 's' : '') + '</span>' : ''}<small>${fmtDay(t.tOut)} · ${t.tOut.slice(11, 16)}${t.exit === 'hand' ? ' · closed by hand' : ''}${t.plan === false ? ' · off plan' : ''}${t.feeling ? ' · ' + esc(t.feeling) : ''}</small></span><b class="${cls(t.net)}">${uval(t) == null ? eur(t.net) : fmtU(uval(t))}</b></button>`;
 
 // ---- units: € always; % = result / balance before the close; R = result in risk units (needs the first stop)
 const UNITS = { eur: '€', pct: '%', r: 'R' };
@@ -877,7 +877,7 @@ const uval = t => unit === 'eur' ? t.net : unit === 'pct' ? t.pct ?? null : t.r 
 const usum = ts => { const v = ts.map(uval).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
 const fmtU = (v, short) => v == null ? '–' : unit === 'eur' ? (short ? (v >= 0 ? '+' : '−') + '€' + Math.abs(Math.round(v)) : eur(v)) : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(short ? (unit === 'r' && Math.abs(v) < 10 ? 1 : 0) : unit === 'r' ? 2 : 1) + (unit === 'r' ? 'R' : '%');
 const unitChips = () => `<div class="k-chips" style="justify-content:center">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div>`;
-const bindUnits = el => el.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => { setUnit(b.dataset.unit); render(true); });
+const bindUnits = el => el.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => { setUnit(b.dataset.unit); renderHome(DATA); render(true); });
 
 // ---- saving: preview keeps data on this device; the real app writes journal.json to the vault (SHA-checked) ----
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
@@ -1078,9 +1078,11 @@ function renderHome(data) {
   const net = sum(month), wins = month.filter(t => t.net > 0), losses = month.filter(t => t.net < 0);
   const planned = month.filter(t => t.plan === true).length;
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-  const week = between(all, ...period('Week', now)), wNet = sum(week);
+  const week = between(all, ...period('Week', now)), wNet = sum(week), uM = usum(month), uW = usum(week);
 
   $('brand').textContent = data.settings?.title || 'Kompas';
+  $('homeUnits').innerHTML = Object.entries(UNITS).map(([k, v]) => chip(`data-hunit="${k}"`, v, unit === k)).join('');
+  $('homeUnits').querySelectorAll('[data-hunit]').forEach(b => b.onclick = () => { setUnit(b.dataset.hunit); renderHome(DATA); });
   document.title = data.settings?.title || 'Kompas';
   const sg = sagaNow(now);
   $('monthLabel').textContent = `Q${sg.q} · Week ${sg.wk} · ${now.toLocaleDateString('en-GB', { month: 'long' })}, ${daysLeft} days left`;
@@ -1089,10 +1091,10 @@ function renderHome(data) {
   const bal = balNow();
   const kpis = [
     ['Balance', bal == null ? '–' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(DATA.balance.at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${bal !== DATA.balance.v ? ' + later trades' : ''}`, '', 'settings'],
-    ['Month', eur(net), `${month.length} trades`, cls(net), 'calendar'],
+    ['Month', fmtU(uM), `${month.length} trades`, cls(uM ?? 0), 'calendar'],
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, '', 'trades', 'f:won'],
     ['Plan kept', `${planned}/${month.length}`, planned === month.length ? 'every trade' : 'check the misses', '', 'trades', planned === month.length ? 'f:all' : 'f:off'],
-    ['This week', eur(wNet), `${week.length} trades`, cls(wNet), 'review'],
+    ['This week', fmtU(uW), `${week.length} trades`, cls(uW ?? 0), 'review'],
     ['Win vs loss', avgAbs(losses) ? (avgAbs(wins) / avgAbs(losses)).toFixed(1) + '×' : '–', `avg ${eur(avgAbs(wins)).slice(1)} vs ${eur(avgAbs(losses)).slice(1)}`, '', 'insights']
   ];
   $('kpis').innerHTML = kpis.map(([k, v, sub, c, to, arg]) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('');
