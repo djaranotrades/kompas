@@ -668,7 +668,7 @@ const todNow = (h = new Date().getHours()) => h >= 17 || h < 5 ? TODS[2] : h >= 
 let tod = todNow(), cfg = null, art = {};
 
 // ---- vault access (GitHub contents API; key never leaves this device) ----
-const api = (path, raw) => fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, {
+const api = (path, raw) => fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, { cache: 'no-store',
   headers: { Authorization: `Bearer ${cfg.key}`, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' }
 });
 async function artUrl(name, ext = 'jpg') {
@@ -856,7 +856,7 @@ async function saveNow() {
     else SHA = await putFile('journal.json', b64(new TextEncoder().encode(JSON.stringify(DATA))), SHA, 'Journal update');
   } catch (e) { toast(e.name === 'QuotaExceededError' ? 'The preview is full. Screenshots are too big to keep here; the real app stores them in your vault.' : e.message); }
 }
-function changed(home = true) { clearTimeout(changed.t); changed.t = setTimeout(saveNow, 600); if (home) renderHome(DATA); }
+function changed(home = true) { clearTimeout(changed.t); changed.t = setTimeout(() => { changed.t = 0; saveNow(); }, 600); if (home) renderHome(DATA); }
 
 function toast(msg, undo, fox) {
   document.querySelector('.k-toast')?.remove();
@@ -1500,6 +1500,21 @@ async function openApp(data) {
   $('lock').hidden = true; $('app').hidden = false;
   await loadPics(); if (ARTS['fox-sleep']) { document.documentElement.style.setProperty('--fox-sleep', `url("${ARTS['fox-sleep']}")`); document.documentElement.classList.add('has-fox'); } renderHome(data); applyTod();
 }
+
+// ---- stay in step with other devices: fetch again when the app comes back into view, and every 5 minutes ----
+// ponytail: whole-file reload, skipped while a save is pending or you are typing; merge per trade if that ever bites
+async function refresh() {
+  if (DEMO || !cfg || !DATA || changed.t || document.hidden || document.activeElement?.matches('input,textarea,select')) return;
+  try {
+    const r = await api('journal.json'); if (!r.ok) return;
+    const j = await r.json(); if (j.sha === SHA) return;
+    SHA = j.sha; RAW = null;
+    const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), ch => ch.charCodeAt(0))));
+    data.trades.forEach((t, i) => { t.id ||= `${t.sym}-${t.tOut}-${i}`; }); data.goals ||= { list: [] };
+    renderHome(data); if ($('drawer').dataset.open === 'true') render(true);
+  } catch {}
+}
+document.addEventListener('visibilitychange', refresh); setInterval(refresh, 5 * 60000);
 
 // ---- lock ----
 async function unlock(c) {
