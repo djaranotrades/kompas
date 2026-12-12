@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#262d4a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kompas">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -23,7 +24,8 @@
 [data-theme="avond"]{--hero-shadow:rgba(0,0,0,.45);--glass:rgba(18,22,38,.52);--glass-strong:rgba(18,22,38,.74);--glass-border:rgba(255,255,255,.16);--ink:#f3efe8;--ink-muted:#c9c2d6;--accent:#e8b15a;--accent-ink:#1d1a17;--highlight:#f2c46d;--gain:#7fe0b2;--loss:#ffa28a;--track:rgba(255,255,255,.16);--focus:#f2c46d;--shadow-glass:0 10px 34px rgba(0,0,0,.36)}
 
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+body{touch-action:pan-y pinch-zoom}
 body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit-font-smoothing:antialiased}
 #scene{position:fixed;inset:0;background:#5d6f80 60% 50%/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 40s ease-in-out infinite alternate;translate:var(--px,0) var(--py,0);transition:opacity 1.2s ease,translate 1.2s cubic-bezier(.2,.8,.2,1)}
 @keyframes drift{from{transform:scale(1.05)}to{transform:scale(1.09) translate(-.8%,-.6%)}}
