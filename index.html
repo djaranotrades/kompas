@@ -1320,6 +1320,9 @@ V.calendar = ym => {
     <div class="k-cal" style="margin-top:12px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => `<div class="k-label k-cal__h">${d}</div>`).join('')}${cells}</div>
     <p class="k-muted" style="font-size:13px">Tap a day for its notes and trades. Tap a week for its review (✎ = written).${unit === 'r' ? ' R needs the first stop of a trade, so days without one show –.' : unit === 'pct' ? ' % is each result against your balance just before it closed, added up per day.' : ''}</p>`, el => {
     el.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => { const d = new Date(y, m - 1 + +b.dataset.cal, 1); calYM = ymd(d).slice(0, 7); render(); });
+    let sx = null, sy = 0; // swipe left/right on the month = next/previous month
+    if (!el.dataset.swipe) el.dataset.swipe = 1, el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    el.dataset.swipe === '1' && (el.dataset.swipe = 2, el.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) el.querySelector(`[data-cal="${dx < 0 ? 1 : -1}"]`)?.click(); }, { passive: true }));
     bindUnits(el);
   }];
 };
