@@ -288,8 +288,8 @@ html.no-motion #scene{translate:none}
 #drawerBack{margin-right:-4px}
 html.no-motion *{animation:none!important;transition:none!important}
 @media (max-width:760px){
-  .k-cal{gap:4px}.k-cal__d{min-height:58px;padding:5px;border-radius:var(--radius-sm)}
-  .k-cal__d b{font-size:12px;line-height:16px;font-family:var(--font-sans)}.k-cal__d .f{display:none}.k-cal__d .s{display:inline}.k-cal__d .n{display:none}
+  .k-cal{gap:3px}.k-cal__d{min-height:58px;padding:5px 3px;border-radius:var(--radius-sm)}
+  .k-cal__d b{font-size:11px;line-height:15px;font-family:var(--font-sans);letter-spacing:-.03em;text-overflow:clip}.k-cal__d .f{display:none}.k-cal__d .s{display:inline}.k-cal__d .s.t{font-size:9.5px}.k-cal__d .n{display:none}
   .k-toast{bottom:calc(96px + env(safe-area-inset-bottom))}
   .k-brk{grid-template-columns:minmax(80px,1fr) minmax(40px,1fr) auto}
 }
@@ -840,7 +840,7 @@ let unit = (() => { try { return localStorage.getItem('kompas-unit') || 'eur'; }
 const setUnit = u => { unit = u; try { localStorage.setItem('kompas-unit', u); } catch {} };
 const uval = t => unit === 'eur' ? t.net : unit === 'pct' ? t.pct ?? null : t.r ?? null;
 const usum = ts => { const v = ts.map(uval).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
-const fmtU = (v, short) => v == null ? '–' : unit === 'eur' ? (short ? (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)) : eur(v)) : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(short ? (unit === 'r' ? 1 : 0) : unit === 'r' ? 2 : 1) + (unit === 'r' ? 'R' : '%');
+const fmtU = (v, short) => v == null ? '–' : unit === 'eur' ? (short ? (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)) : eur(v)) : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(short ? (unit === 'r' && Math.abs(v) < 10 ? 1 : 0) : unit === 'r' ? 2 : 1) + (unit === 'r' ? 'R' : '%');
 const unitChips = () => `<div class="k-chips" style="justify-content:center">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div>`;
 const bindUnits = el => el.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => { setUnit(b.dataset.unit); render(true); });
 
@@ -1261,7 +1261,7 @@ V.calendar = () => {
   const [y, m] = calYM.split('-').map(Number), first = new Date(y, m - 1, 1), next = new Date(y, m, 1);
   const ts = live(), monthTs = between(ts, first, next), today = ymd(now);
   const tone = v => v == null ? '' : v >= 0 ? ' k-cal__d--gain' : ' k-cal__d--loss';
-  const amt = v => `<b class="${cls(v)}"><span class="f">${fmtU(v)}</span><span class="s">${fmtU(v, true)}</span></b>`;
+  const amt = v => `<b class="${cls(v)}"><span class="f">${fmtU(v)}</span><span class="s${fmtU(v, true).length > 4 ? ' t' : ''}">${fmtU(v, true)}</span></b>`; // long short-values get a smaller size so the whole number shows
   let cells = '';
   for (let w = monOf(first); w < next; w = addDays(w, 7)) {
     for (let i = 0; i < 7; i++) {
