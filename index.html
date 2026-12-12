@@ -241,6 +241,7 @@ button.k-trade:focus-visible{outline:2px solid var(--focus)}
 .k-goal{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--track)}
 .k-goal:last-child{border-bottom:0}
 .k-goal .goal-top{margin:0;align-items:center;gap:10px}
+.k-past{padding:14px 18px;margin:0 0 10px}.k-past__row{margin:10px 0 0;gap:12px;align-items:center}.k-past__row small{display:block;font-size:12px}
 .k-goal .k-bar--over>i{background:var(--loss)}
 .k-badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .k-badges>div{display:flex;align-items:center;gap:10px;font-size:13px;line-height:17px}
@@ -885,16 +886,35 @@ const GOAL_TYPES = {
   maxTrades: ['Maximum trades', 'trades'], maxDayLoss: ['Maximum loss per day', '€'],
   review: ['Weekly reviews done', 'reviews'], manual: ['Own tick-off goal', '']
 };
-function goalState(g) {
-  const [a, b] = period(g.level), ts = between(live(), a, b), T = +g.target || 0;
+const pkey = (level, d = new Date()) => level + ':' + ymd(period(level, d)[0]);
+const isDone = (g, d) => g.done === true || g.done === pkey(g.level, d); // old 'true' = this period only (fixed on open)
+function goalState(g, d = new Date()) {
+  const [a, b] = period(g.level, d), ts = between(live(), a, b), T = +g.target || 0;
   if (g.type === 'result') return [sum(ts) / T, `${eur(sum(ts))} of €${T}`];
   if (g.type === 'winrate') return [winRate(ts) * 100 / T, `${pct(winRate(ts))} of ${T}%`];
   if (g.type === 'plan') { const tg = ts.filter(t => t.plan != null), k = tg.filter(t => t.plan).length; return [tg.length ? k / tg.length * 100 / T : 0, `${k}/${tg.length} tagged trades by plan`]; }
   if (g.type === 'maxTrades') return [ts.length / T, `${ts.length} of max ${T}`, true];
   if (g.type === 'maxDayLoss') { const w = Math.min(0, ...Object.values(groupBy(ts, t => dkey(t.tOut))).map(sum)); return [-w / T, `worst day ${eur(w)} · limit €${T}`, true]; }
-  if (g.type === 'review') { let n = 0, w = 0; for (let m = monOf(a); m < b && m <= new Date(); m = addDays(m, 7)) { w++; if (reviewed(ymd(m))) n++; } const goal = g.level === 'Week' ? 1 : (T || w); return [n / goal, `${n} of ${goal} done`]; }
-  if (g.type === 'manual') return [g.done ? 1 : 0, g.done ? 'done' : 'not yet'];
+  if (g.type === 'review') { let n = 0, w = 0; for (let m = monOf(a); m < b && m <= d; m = addDays(m, 7)) { w++; if (reviewed(ymd(m))) n++; } const goal = g.level === 'Week' ? 1 : (T || w); return [n / goal, `${n} of ${goal} done`]; }
+  if (g.type === 'manual') return [isDone(g, d) ? 1 : 0, isDone(g, d) ? 'done' : 'not yet'];
   return [g.progress || 0, ''];
+}
+// ---- goal history: when a week, month, quarter or year ends, each goal's result is written down for good ----
+// ponytail: looks back at most 12 periods per level; a goal only counts for periods that ended after it was made
+function logGoals() {
+  const G = DATA.goals?.list || [], L = DATA.goalLog ||= {}, today = ymd(new Date()); let added = 0;
+  G.forEach(g => { g.since ||= today; if (g.done === true) g.done = pkey(g.level); });
+  ['Week', 'Month', 'Quarter', 'Year'].forEach(lv => {
+    let end = period(lv)[0];
+    for (let i = 0; i < 12; i++) {
+      const d = addDays(end, -1), [a] = period(lv, d), k = lv + ':' + ymd(a);
+      const gs = G.filter(g => g.level === lv && g.since <= ymd(d));
+      if (!gs.length || L[k]) break;
+      L[k] = gs.map(g => { const [p, label, limit] = goalState(g, d); return { text: g.text, label, p: Math.round(p * 100) / 100, hit: limit ? p <= 1 : p >= 1 }; });
+      added++; end = a;
+    }
+  });
+  if (added) changed(false);
 }
 // reviews start on this date: older trades and weeks still count in every stat, but never show up as 'to review'
 const reviewFrom = () => DATA.settings?.reviewFrom || '2027-01-01';
@@ -1369,6 +1389,15 @@ V.insights = () => {
 
 // Goals: month story, goals per level (edit, add, delete), badges
 let editGoal = null;
+function goalHistory() { // finished weeks, months, quarters and years, newest first
+  const L = DATA.goalLog || {}, keys = Object.keys(L).sort((a, b) => b.split(':')[1].localeCompare(a.split(':')[1]) || a.localeCompare(b));
+  const name = k => { const [lv, d] = k.split(':'), a = dayDate(d), f = o => a.toLocaleDateString('en-GB', o);
+    return lv === 'Week' ? `Week ${isoWeek(a)[1]} · ${f({ day: 'numeric', month: 'short' })} – ${addDays(a, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : lv === 'Month' ? f({ month: 'long', year: 'numeric' }) : lv === 'Quarter' ? `Q${Math.floor(a.getMonth() / 3) + 1} ${a.getFullYear()}` : `${a.getFullYear()}`; };
+  const card = k => { const gs = L[k], n = gs.filter(g => g.hit).length;
+    return `<div class="k-glass k-past"><div class="goal-top"><b>${name(k)}</b><span class="k-muted">${n} of ${gs.length} reached</span></div>${gs.map(g => `<div class="goal-top k-past__row"><span>${esc(g.text)}<small class="k-muted">${esc(g.label || '')}</small></span><span class="${g.hit ? 'k-gain' : 'k-loss'}">${g.hit ? 'Reached ✓' : 'Missed'}</span></div>`).join('')}</div>`; };
+  return `<section class="k-sec"><h3>Finished goals</h3><p class="k-muted" style="margin:-4px 0 14px">When a week, month, quarter or year ends, how each goal went is kept here for good.</p>
+    ${keys.length ? keys.slice(0, goalHistory.all ? 1e9 : 6).map(card).join('') + (keys.length > 6 && !goalHistory.all ? `<button type="button" class="k-btn k-btn--glass k-mini" data-gpast>Show all ${keys.length}</button>` : '') : '<p class="k-empty">Nothing finished yet. On Monday you will see how this week went.</p>'}</section>`;
+}
 V.goals = () => {
   const G = DATA.goals ||= { list: [] }, L = ['Week', 'Month', 'Quarter', 'Year'];
   const form = (g, i) => `<div class="k-glass" style="padding:16px;display:flex;flex-direction:column;gap:12px" data-form="${i}">
@@ -1381,22 +1410,24 @@ V.goals = () => {
     if (editGoal === i) return form(g, i);
     const [p, label, limit] = goalState(g), w = Math.max(0, Math.min(1, p));
     return `<div class="k-goal"><div class="goal-top"><span><b>${esc(g.text)}</b><small class="k-muted" style="display:block;font-size:12px">${esc(label || 'set by hand')}${limit ? (p > 1 ? ' · over the limit' : ' · within the limit') : ''}</small></span>
-      <span class="row-btns">${g.type === 'manual' ? `<button type="button" class="k-btn k-btn--chip k-mini" data-gtick="${i}" aria-pressed="${!!g.done}">${g.done ? 'Done ✓' : 'Tick off'}</button>` : `<b>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</b>`}<button type="button" class="k-btn k-btn--glass k-mini" data-gedit="${i}">Edit</button></span></div>
+      <span class="row-btns">${g.type === 'manual' ? `<button type="button" class="k-btn k-btn--chip k-mini" data-gtick="${i}" aria-pressed="${isDone(g, new Date())}">${isDone(g, new Date()) ? 'Done ✓' : 'Tick off'}</button>` : `<b>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</b>`}<button type="button" class="k-btn k-btn--glass k-mini" data-gedit="${i}">Edit</button></span></div>
       <div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-label="${esc(g.text)}" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div></div>`;
   };
   return ['Goals', `
     ${L.map(l => { const gs = G.list.map((g, i) => [g, i]).filter(([g]) => g.level === l); const [a, b] = period(l); return `<section class="k-sec"><h3>${l} <span class="k-muted" style="font:500 13px var(--font-sans)">${a.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(b, -1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></h3>${gs.length ? gs.map(([g, i]) => goal(g, i)).join('') : '<p class="k-muted" style="margin:0;font-size:14px">No goal yet.</p>'}</section>`; }).join('')}
     ${editGoal === -1 ? form({ level: 'Month', type: 'result' }, -1) : '<button type="button" class="k-btn" data-gadd style="margin:8px 0 4px">+ Add a goal</button>'}
+    ${goalHistory()}
     <section class="k-sec"><h3>Badges</h3><p class="k-muted" style="margin:-4px 0 14px">Every badge has four levels: bronze, silver, gold and legend.</p><div class="k-badges">${badges().map(b => `<div>${badgeEl(b)}<span>${esc(b.name)}<small class="k-muted" style="display:block">${b.level ? TIERS[b.level - 1] + ' · ' : ''}${b.n} ${b.n === 1 ? b.unit.replace(/s$/, '') : b.unit}${b.next ? ` · next at ${b.next}` : ' · highest level'}</small>${b.next ? `<span class="k-bar k-bar--thin"><i style="width:${Math.min(100, b.n / b.next * 100)}%"></i></span>` : ''}</span></div>`).join('')}</div></section>`, el => {
+    el.querySelector('[data-gpast]')?.addEventListener('click', () => { goalHistory.all = true; render(true); });
     el.querySelectorAll('[data-gedit]').forEach(b => b.onclick = () => { editGoal = +b.dataset.gedit; render(true); });
     el.querySelector('[data-gadd]')?.addEventListener('click', () => { editGoal = -1; render(true); });
     el.querySelector('[data-gcancel]')?.addEventListener('click', () => { editGoal = null; render(true); });
-    el.querySelectorAll('[data-gtick]').forEach(b => b.onclick = () => { const g = G.list[+b.dataset.gtick]; g.done = !g.done; changed(); render(true); });
+    el.querySelectorAll('[data-gtick]').forEach(b => b.onclick = () => { const g = G.list[+b.dataset.gtick]; g.done = isDone(g, new Date()) ? false : pkey(g.level); changed(); render(true); });
     el.querySelectorAll('[data-gdel]').forEach(b => b.onclick = () => { const i = +b.dataset.gdel, [g] = G.list.splice(i, 1); editGoal = null; changed(); render(true); toast('Goal deleted.', () => { G.list.splice(i, 0, g); changed(); render(true); }); });
     el.querySelectorAll('[data-gsave]').forEach(b => b.onclick = () => {
       const f = b.closest('[data-form]'), v = k => f.querySelector(`[data-g="${k}"]`).value, i = +b.dataset.gsave;
       const g = { ...(i >= 0 ? G.list[i] : {}), level: v('level'), type: v('type'), target: v('target') === '' ? null : +v('target'), text: v('text').trim() || GOAL_TYPES[v('type')][0] };
-      delete g.progress; i >= 0 ? (G.list[i] = g) : G.list.push(g); editGoal = null; changed(); render(true);
+      delete g.progress; g.since ||= ymd(new Date()); i >= 0 ? (G.list[i] = g) : G.list.push(g); editGoal = null; changed(); render(true);
     });
   }];
 };
@@ -1520,7 +1551,7 @@ async function openApp(data) {
   data.trades.forEach((t, i) => { t.id ||= `${t.sym}-${t.tOut}-${i}`; });
   data.goals ||= { list: [] };
   $('lock').hidden = true; $('app').hidden = false;
-  await loadPics(); if (ARTS['fox-sleep']) { document.documentElement.style.setProperty('--fox-sleep', `url("${ARTS['fox-sleep']}")`); document.documentElement.classList.add('has-fox'); } renderHome(data); applyTod();
+  await loadPics(); if (ARTS['fox-sleep']) { document.documentElement.style.setProperty('--fox-sleep', `url("${ARTS['fox-sleep']}")`); document.documentElement.classList.add('has-fox'); } renderHome(data); applyTod(); logGoals();
 }
 
 // ---- stay in step with other devices: fetch again when the app comes back into view, and every 5 minutes ----
@@ -1533,10 +1564,10 @@ async function refresh() {
     SHA = j.sha; RAW = null;
     const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), ch => ch.charCodeAt(0))));
     data.trades.forEach((t, i) => { t.id ||= `${t.sym}-${t.tOut}-${i}`; }); data.goals ||= { list: [] };
-    renderHome(data); if ($('drawer').dataset.open === 'true') render(true);
+    renderHome(data); logGoals(); if ($('drawer').dataset.open === 'true') render(true);
   } catch {}
 }
-document.addEventListener('visibilitychange', refresh); setInterval(refresh, 5 * 60000);
+document.addEventListener('visibilitychange', refresh); setInterval(() => { refresh(); if (DATA) logGoals(); }, 5 * 60000);
 
 // ---- lock ----
 async function unlock(c) {
