@@ -866,6 +866,7 @@ async function saveNow() {
       }
       saveNow.dirty = false;
     }
+    return true;
   } catch (e) { toast(e.name === 'QuotaExceededError' ? 'The preview is full. Screenshots are too big to keep here; the real app stores them in your vault.' : e.message); }
 }
 function changed(home = true) { clearTimeout(changed.t); changed.t = setTimeout(() => { changed.t = 0; saveNow(); }, 600); if (home) renderHome(DATA); }
@@ -1322,11 +1323,15 @@ V.review = mon => {
       <div class="k-glass kpi"><span class="k-label">Feeling · mistake</span><b style="font-size:20px">${esc(feel || '–')}</b><small>${esc(mis || 'no mistakes tagged')}</small></div>
     </div>
     ${best ? `<div class="bw" style="margin-top:14px"><div><div class="k-label">Best trade</div><b class="k-gain">${eur(best.net)}</b><span>${esc(best.sym)} · ${fmtDay(best.tOut)}</span></div><div><div class="k-label">Hardest trade</div><b class="${cls(worst.net)}">${eur(worst.net)}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div></div>` : ''}
-    <section class="k-sec">${Q.map(([k, q]) => `<label class="k-field">${q}<textarea class="k-input" data-rq="${k}">${esc(r[k] || '')}</textarea></label>`).join('')}<span class="k-muted" style="font-size:12px">Saved as you type.</span></section>
+    <section class="k-sec">${Q.map(([k, q]) => `<label class="k-field">${q}<textarea class="k-input" data-rq="${k}">${esc(r[k] || '')}</textarea></label>`).join('')}<div class="row-btns" style="align-items:center;margin-top:6px"><button type="button" class="k-btn" data-rsave>Save and close</button><span class="k-muted" style="font-size:12px">Also saved as you type.</span></div></section>
     <section class="k-sec"><div class="k-label">This week's trades</div>${ts.length ? ts.map(row).join('') : '<p class="k-empty">No trades this week.</p>'}</section>`, el => {
     bindRev(el);
     el.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { stack[stack.length - 1][1] = ymd(addDays(a, +b.dataset.wk)); render(); });
     el.querySelectorAll('[data-rq]').forEach(x => x.oninput = () => { r[x.dataset.rq] = x.value; changed(); });
+    el.querySelector('[data-rsave]').onclick = async e => {
+      e.currentTarget.disabled = true; e.currentTarget.textContent = 'Saving…'; clearTimeout(changed.t); changed.t = 0;
+      if (await saveNow()) { toast('Review saved'); openTab('home'); } else { e.currentTarget.disabled = false; e.currentTarget.textContent = 'Save and close'; }
+    };
   }];
 };
 
