@@ -93,22 +93,39 @@ main{position:relative;z-index:1;padding:112px 48px 48px;display:grid;gap:24px;m
 .tabbar{display:none}
 
 /* A · Center stage: one centred column, chart is the focus */
-main[data-layout="a"]{max-width:1240px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hero hero" "kpis kpis" "ov ov" "trades goals"}
+main[data-layout="a"]{max-width:1240px;grid-template-rows:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hero hero" "kpis kpis" "ov ov" "trades goals"}
 main[data-layout="a"] .hero{text-align:center}main[data-layout="a"] .hero p{margin-left:auto;margin-right:auto}main[data-layout="a"] .row-btns{justify-content:center}
-/* B · Dashboard left, world right: one wide column on the left, scene and characters stay free on the right */
-main[data-layout="b"]{margin:0;max-width:none;grid-template-columns:minmax(0,440px) minmax(0,440px) 1fr;grid-template-areas:"hero hero ." "kpis kpis ." "ov ov ." "trades goals ."}
-/* C · Scene first: the world fills the first screen, dashboard below */
-main[data-layout="c"]{max-width:1240px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hero hero" "kpis kpis" "ov ov" "trades goals"}
-main[data-layout="c"] .a-hero{min-height:calc(100vh - 330px);display:flex;flex-direction:column;justify-content:flex-end}
-main[data-layout="c"] .hero h1{font-size:84px}
+/* B · Dashboard left (default): bundled on the left, insights on the right from the KPI row down, scene free between */
+main[data-layout="b"]{margin:0;max-width:none;grid-template-columns:minmax(0,440px) minmax(0,440px) 1fr minmax(0,340px);grid-template-areas:"hero hero . ." "kpis kpis . ins" "ov ov . ins" "trades goals . ins"}
+.a-ins{grid-area:ins;align-self:start}
+main[data-layout="a"] .a-ins{display:none}
+.ins-list{display:flex;flex-direction:column;gap:2px}
+.ins-item{padding:12px 0;border-bottom:1px solid var(--track);font-size:14px;line-height:20px}
+.ins-item:last-child{border-bottom:0;padding-bottom:0}
+.ins-item b{display:block;font:600 20px/24px var(--font-serif);margin-bottom:2px}
+.k-expand--compact .k-expand__body{display:block;padding:0 20px 18px}
+.k-expand--compact .k-expand__head{padding:16px 20px}
 
-.layout-pick{position:fixed;z-index:6;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:var(--radius-lg)}
+/* Drawer (design system: Drawer): tabs open on the right, Home stays visible; full screen hides Home */
+.k-drawer{position:fixed;z-index:4;top:96px;right:24px;bottom:24px;width:min(760px,calc(100vw - 980px));min-width:520px;display:flex;flex-direction:column;border-radius:var(--radius-lg);transform:translateX(calc(100% + 40px));transition:transform .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),left .45s}
+.k-drawer[data-open="true"]{transform:none}
+.k-drawer[data-full="true"]{width:calc(100vw - 48px)}
+.k-drawer__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 14px 24px;border-bottom:1px solid var(--track)}
+.k-drawer__head h2{margin:0;font:600 30px/34px var(--font-serif)}
+.k-drawer__tools{display:flex;gap:8px}
+.k-drawer__body{flex:1;overflow:auto;padding:8px 24px 24px}
+body.drawer-full main{opacity:0;pointer-events:none}
+body.drawer-open .a-ins{opacity:0;pointer-events:none}
+main,.a-ins{transition:opacity .3s}
+@media (prefers-reduced-motion:reduce){.k-drawer{transition:none}}
+.soon{padding:40px 0;color:var(--ink-muted);font-size:15px}
 
-@media (max-width:1100px){main[data-layout]{margin:0 auto;max-width:none;grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "kpis kpis" "ov ov" "trades goals"}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1500px){main[data-layout="b"]{grid-template-columns:minmax(0,440px) minmax(0,440px) minmax(0,320px);grid-template-areas:"hero hero ." "kpis kpis ins" "ov ov ins" "trades goals ins"}.k-drawer{min-width:0;width:calc(100vw - 48px)}}
+@media (max-width:1100px){main[data-layout]{margin:0 auto;max-width:none;grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "kpis kpis" "ov ov" "ins ins" "trades goals"}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){
   header{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;padding:6px 6px 6px 18px;border-radius:var(--radius-md)}
   header .k-nav,.hdr-add{display:none}
-  main[data-layout]{grid-template-columns:1fr;grid-template-areas:"hero" "kpis" "ov" "trades" "goals";padding:calc(84px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+  main[data-layout]{grid-template-columns:1fr;grid-template-areas:"hero" "kpis" "ov" "ins" "trades" "goals";padding:calc(84px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
   main[data-layout] .a-hero{min-height:38vh;display:flex;flex-direction:column;justify-content:flex-end;text-align:left}
   main[data-layout] .row-btns{justify-content:flex-start}
   .hero h1,main[data-layout="c"] .hero h1{font-size:38px}.hero p{font-size:16px;margin-bottom:14px}
@@ -116,7 +133,8 @@ main[data-layout="c"] .hero h1{font-size:84px}
   .k-expand__body{grid-template-columns:1fr;gap:18px}
   .card{padding:18px}
   .day b{font-size:13px;line-height:18px}
-  .layout-pick{display:none}
+  .k-drawer{top:0;right:0;bottom:0;left:0;width:auto;min-width:0;border-radius:0;padding-top:env(safe-area-inset-top);z-index:7}
+  .k-drawer__full{display:none}
   .tabbar{display:flex;position:fixed;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));justify-content:space-around;align-items:center;padding:8px 4px;border-radius:var(--radius-lg)}
   .tab{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px;font-size:11px;font-weight:600;color:var(--ink-muted);text-decoration:none}
   .tab[aria-current="page"]{color:var(--ink)}
@@ -152,7 +170,7 @@ main[data-layout="c"] .hero h1{font-size:84px}
   <header class="k-glass">
     <span class="brand" id="brand">Kompas</span>
     <nav class="k-nav" aria-label="Main">
-      <a href="#" aria-current="page">Home</a><a href="#">Trades</a><a href="#">Calendar</a><a href="#">Insights</a><a href="#">Goals</a>
+      <a href="#" data-tab="home" aria-current="page">Home</a><a href="#" data-tab="trades">Trades</a><a href="#" data-tab="calendar">Calendar</a><a href="#" data-tab="insights">Insights</a><a href="#" data-tab="goals">Goals</a>
     </nav>
     <div class="hdr-r">
       <button class="k-btn k-btn--glass tod" id="tod" type="button" title="Preview another time of day"></button>
@@ -161,12 +179,12 @@ main[data-layout="c"] .hero h1{font-size:84px}
     </div>
   </header>
 
-  <main id="main" data-layout="a">
+  <main id="main" data-layout="b">
     <section class="a-hero hero rise">
       <div class="k-label" id="monthLabel"></div>
       <h1 id="arcTitle"></h1>
       <p id="arcLine"></p>
-      <div class="row-btns"><a class="k-btn" href="#">Weekly review</a><a class="k-btn k-btn--glass" href="#">Calendar</a></div>
+      <div class="row-btns"><a class="k-btn" href="#">Weekly review</a><a class="k-btn k-btn--glass" href="#" data-tab="calendar">Calendar</a></div>
     </section>
     <section class="a-kpis kpis rise" style="animation-delay:.06s" aria-label="Key numbers" id="kpis"></section>
     <section class="a-ov k-glass k-expand rise" id="overview" data-open="true" style="animation-delay:.12s">
@@ -176,9 +194,9 @@ main[data-layout="c"] .hero h1{font-size:84px}
       </button>
       <div class="k-expand__body" id="ovBody">
         <div>
-          <div class="k-label">Result this month, day by day</div>
-          <svg class="chart" id="chart" viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Daily result bars and running total line"></svg>
-          <div class="legend"><span><i style="background:var(--accent)"></i>Running total</span><span><i style="background:var(--gain)"></i>Green day</span><span><i style="background:var(--loss)"></i>Red day</span></div>
+          <div class="k-label">Your month, day by day</div>
+          <svg class="chart" id="chart" viewBox="0 0 600 200" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Daily result bars and running total line"></svg>
+          <div class="legend"><span><i style="background:var(--accent)"></i>Running total</span><span><i style="background:var(--gain);border-radius:50%"></i>Green day</span><span><i style="border:2px solid var(--loss);border-radius:50%;box-sizing:border-box"></i>Red day</span></div>
         </div>
         <div class="side">
           <div><div class="k-label">This week</div><div class="days" id="days"></div></div>
@@ -186,29 +204,41 @@ main[data-layout="c"] .hero h1{font-size:84px}
         </div>
       </div>
     </section>
+    <section class="a-ins k-glass k-expand k-expand--compact rise" id="insBox" data-open="true" style="animation-delay:.2s">
+      <button class="k-expand__head" type="button" aria-expanded="true" aria-controls="insBody" id="insHead">
+        <span><span class="k-label">Insights</span><b>What stands out</b></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="k-expand__body" id="insBody"><div class="ins-list" id="insList"></div></div>
+    </section>
     <section class="a-trades k-glass k-glass--strong card rise" style="animation-delay:.18s" aria-label="Latest trades">
-      <h2>Latest trades <a href="#">All trades</a></h2>
+      <h2>Latest trades <a href="#" data-tab="trades">All trades</a></h2>
       <div id="trades"></div>
     </section>
     <section class="a-goals k-glass card rise" style="animation-delay:.24s" aria-label="Goals">
-      <h2>Your goals <a href="#">All goals</a></h2>
+      <h2>Your goals <a href="#" data-tab="goals">All goals</a></h2>
       <div id="goals"></div>
       <div class="badges" id="badges"></div>
     </section>
   </main>
 
   <nav class="tabbar k-glass" aria-label="Main">
-    <a class="tab" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-    <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Trades</a>
+    <a class="tab" href="#" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    <a class="tab" href="#" data-tab="trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Trades</a>
     <a class="k-btn add" href="#" aria-label="Add trades">+</a>
-    <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Goals</a>
+    <a class="tab" href="#" data-tab="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Goals</a>
     <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
   </nav>
-  <nav class="layout-pick k-glass" aria-label="Try a layout">
-    <button class="k-btn k-btn--chip" type="button" data-l="a">A · Center stage</button>
-    <button class="k-btn k-btn--chip" type="button" data-l="b">B · Dashboard left</button>
-    <button class="k-btn k-btn--chip" type="button" data-l="c">C · Scene first</button>
-  </nav>
+  <aside class="k-drawer k-glass k-glass--strong" id="drawer" data-open="false" data-full="false" aria-label="Section" aria-hidden="true">
+    <div class="k-drawer__head">
+      <h2 id="drawerTitle"></h2>
+      <div class="k-drawer__tools">
+        <button class="k-btn k-btn--glass icon-btn k-drawer__full" type="button" id="drawerFull" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button class="k-btn k-btn--glass icon-btn" type="button" id="drawerClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+    <div class="k-drawer__body" id="drawerBody"></div>
+  </aside>
 </div>
 
 <script>
@@ -265,16 +295,27 @@ const sum = a => a.reduce((s, t) => s + t.net, 0);
 function renderOverview(month, now) {
   $('ovLabel').textContent = `${now.toLocaleDateString('en-GB', { month: 'long' })} overview`;
   $('ovSum').textContent = `${eur(sum(month))} · ${month.length} trades · ${new Set(month.map(t => t.tOut.slice(0, 10))).size} trading days`;
-  // daily bars + running total, one slot per calendar day so far
+  // running total as a soft curve; one dot per trading day (filled = green day, ring = red day)
   const days = now.getDate(), ym = now.toISOString().slice(0, 7);
-  const daily = Array.from({ length: days }, (_, i) => sum(month.filter(t => t.tOut.startsWith(`${ym}-${String(i + 1).padStart(2, '0')}`))));
-  let run = 0; const cum = daily.map(v => (run += v));
-  const lo = Math.min(0, ...cum, ...daily), hi = Math.max(0, ...cum, ...daily), span = hi - lo || 1;
-  const y = v => 188 - (v - lo) / span * 176, w = 600 / days, z = y(0);
-  const bars = daily.map((v, i) => v ? `<rect x="${i * w + w * .22}" width="${w * .56}" y="${Math.min(y(v), z)}" height="${Math.abs(y(v) - z)}" rx="3" fill="var(--${v > 0 ? 'gain' : 'loss'})" fill-opacity=".75"/>` : '').join('');
-  const line = cum.map((v, i) => `${i * w + w / 2},${y(v)}`).join(' ');
-  $('chart').innerHTML = `<line x1="0" x2="600" y1="${z}" y2="${z}" stroke="var(--track)" stroke-width="2"/>${bars}
-    <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  const daily = Array.from({ length: days }, (_, i) => month.filter(t => t.tOut.startsWith(`${ym}-${String(i + 1).padStart(2, '0')}`)));
+  let run = 0; const cum = [0, ...daily.map(ts => (run += sum(ts)))];
+  const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), span = hi - lo || 1;
+  const X = i => 12 + i / days * 576, Y = v => 176 - (v - lo) / span * 150, z = Y(0);
+  const P = cum.map((v, i) => [X(i), Y(v)]);
+  let d = `M${P[0]}`;
+  for (let i = 1; i < P.length; i++) { // Catmull-Rom → Bézier
+    const p0 = P[i - 2] || P[i - 1], p1 = P[i - 1], p2 = P[i], p3 = P[i + 1] || p2;
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+  }
+  const dots = daily.map((ts, i) => {
+    if (!ts.length) return '';
+    const [x, y] = P[i + 1], g = sum(ts) >= 0;
+    return `<circle cx="${x}" cy="${y}" r="5.5" fill="${g ? 'var(--gain)' : 'var(--glass-strong)'}" stroke="${g ? 'var(--glass-strong)' : 'var(--loss)'}" stroke-width="2.5"><title>${fmtDay(ts[0].tOut)} · ${eur(sum(ts))}</title></circle>`;
+  }).join('');
+  $('chart').innerHTML = `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" x2="600" y1="${z}" y2="${z}" stroke="var(--track)" stroke-width="1.5" stroke-dasharray="4 6"/>
+    <path d="${d} L${P[P.length - 1][0]},196 L${P[0][0]},196 Z" fill="url(#fade)"/>
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>${dots}`;
   // this week Mon–Fri
   const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
   $('days').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d, i) => {
@@ -311,6 +352,8 @@ function renderHome(data) {
   ];
   $('kpis').innerHTML = kpis.map(([k, v, sub, cls]) => `<div class="k-glass kpi"><span class="k-label">${k}</span><b class="${cls}">${v}</b><small>${sub}</small></div>`).join('');
   renderOverview(month, now);
+  renderInsights(month);
+  DATA = data;
 
   $('goals').innerHTML = (data.goals?.list || []).map(g => {
     const p = Math.max(0, Math.min(1, g.progress));
@@ -322,14 +365,52 @@ function renderHome(data) {
     `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)}${t.exit === 'hand' ? ' · closed by hand' : ''}</small></span><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b></div>`).join('');
 }
 
-// ---- layout picker (exploration only; remembered per device) ----
-function setLayout(l) {
-  $('main').dataset.layout = l;
-  document.querySelectorAll('.layout-pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
-  try { localStorage.setItem('kompas-layout', l); } catch {}
+// ---- layout: B (dashboard left) by default, A (centred) as a setting ----
+try { $('main').dataset.layout = new URLSearchParams(location.search).get('l') || localStorage.getItem('kompas-layout') || 'b'; } catch {}
+
+// ---- insights box (open/closed remembered) ----
+$('insHead').onclick = () => {
+  const o = $('insBox').dataset.open !== 'true'; $('insBox').dataset.open = o; $('insHead').setAttribute('aria-expanded', o);
+  try { localStorage.setItem('kompas-ins', o ? '1' : '0'); } catch {}
+};
+try { if (localStorage.getItem('kompas-ins') === '0') $('insHead').click(); } catch {}
+function renderInsights(month) {
+  const out = [], wins = month.filter(t => t.net > 0), losses = month.filter(t => t.net < 0);
+  const avg = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
+  if (losses.length && wins.length) out.push([`${(avg(wins) / avg(losses)).toFixed(1)}×`, `Your average win is ${(avg(wins) / avg(losses)).toFixed(1)} times your average loss. Winners run, losers stay small.`]);
+  const byDay = {}; month.forEach(t => { const k = t.tOut.slice(0, 10); byDay[k] = (byDay[k] || 0) + t.net; });
+  const best = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
+  if (best) out.push([eur(best[1]), `Best day: ${fmtDay(best[0])}.`]);
+  const bySym = {}; month.forEach(t => { bySym[t.sym] = (bySym[t.sym] || 0) + t.net; });
+  const top = Object.entries(bySym).sort((a, b) => b[1] - a[1])[0];
+  if (top) out.push([esc(top[0]), `Your strongest market this month, ${eur(top[1])}.`]);
+  const kept = month.filter(t => t.plan).length;
+  if (month.length) out.push([`${kept}/${month.length}`, kept === month.length ? 'Every trade followed your plan. That is the real win.' : `${month.length - kept} trades broke the plan. Look at those first.`]);
+  $('insList').innerHTML = out.map(([v, t]) => `<div class="ins-item"><b>${v}</b>${t}</div>`).join('');
 }
-document.querySelectorAll('.layout-pick button').forEach(b => b.onclick = () => setLayout(b.dataset.l));
-try { setLayout(new URLSearchParams(location.search).get('l') || localStorage.getItem('kompas-layout') || 'a'); } catch { setLayout('a'); }
+
+// ---- drawer: tabs open on the right; full screen hides Home ----
+let DATA = null;
+const TABS = { trades: 'Trades', calendar: 'Calendar', insights: 'Insights', goals: 'Goals' };
+function openTab(tab) {
+  document.querySelectorAll('[data-tab]').forEach(a => a.closest('.k-nav, .tabbar') && (a.getAttribute('data-tab') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const dr = $('drawer');
+  if (tab === 'home' || !TABS[tab]) { dr.dataset.open = false; dr.setAttribute('aria-hidden', 'true'); document.body.classList.remove('drawer-open', 'drawer-full'); return; }
+  $('drawerTitle').textContent = TABS[tab];
+  $('drawerBody').innerHTML = tab === 'trades' && DATA
+    ? [...DATA.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).map(t => `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)}${t.exit === 'hand' ? ' · closed by hand' : ''}${t.plan ? ' · by plan' : ''}</small></span><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b></div>`).join('')
+    : tab === 'goals' ? $('goals').outerHTML.replace('id="goals"', '') + `<div class="badges">${$('badges').innerHTML}</div>`
+    : `<p class="soon">${TABS[tab]} is built in the next step.</p>`;
+  dr.dataset.open = true; dr.setAttribute('aria-hidden', 'false'); document.body.classList.add('drawer-open');
+  document.body.classList.toggle('drawer-full', dr.dataset.full === 'true');
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-tab]'); if (a) { e.preventDefault(); openTab(a.dataset.tab); } });
+$('drawerClose').onclick = () => openTab('home');
+$('drawerFull').onclick = () => {
+  const f = $('drawer').dataset.full !== 'true'; $('drawer').dataset.full = f; $('drawerFull').setAttribute('aria-pressed', f);
+  $('drawerFull').setAttribute('aria-label', f ? 'Exit full screen' : 'Full screen'); document.body.classList.toggle('drawer-full', f);
+};
+addEventListener('keydown', e => { if (e.key === 'Escape') openTab('home'); });
 
 async function openApp(data) {
   $('lock').hidden = true; $('app').hidden = false;
