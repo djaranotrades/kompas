@@ -853,7 +853,19 @@ async function putFile(path, base64, sha, msg) {
 async function saveNow() {
   try {
     if (DEMO) localStorage.setItem('kompas-demo-2', JSON.stringify(DATA));
-    else SHA = await putFile('journal.json', b64(new TextEncoder().encode(JSON.stringify(DATA))), SHA, 'Journal update');
+    else {
+      saveNow.dirty = true;
+      const put = () => putFile('journal.json', b64(new TextEncoder().encode(JSON.stringify(DATA))), SHA, 'Journal update');
+      try { SHA = await put(); }
+      catch (e) { // another device saved in between: keep what you just wrote, and keep reviews that only the other device has
+        if (!/another device/.test(e.message)) throw e;
+        const r = await api('journal.json'); if (!r.ok) throw e;
+        const j = await r.json(), other = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), ch => ch.charCodeAt(0))));
+        DATA.reviews = { ...(other.reviews || {}), ...(DATA.reviews || {}) };
+        SHA = j.sha; SHA = await put();
+      }
+      saveNow.dirty = false;
+    }
   } catch (e) { toast(e.name === 'QuotaExceededError' ? 'The preview is full. Screenshots are too big to keep here; the real app stores them in your vault.' : e.message); }
 }
 function changed(home = true) { clearTimeout(changed.t); changed.t = setTimeout(() => { changed.t = 0; saveNow(); }, 600); if (home) renderHome(DATA); }
@@ -1509,7 +1521,7 @@ async function openApp(data) {
 // ---- stay in step with other devices: fetch again when the app comes back into view, and every 5 minutes ----
 // ponytail: whole-file reload, skipped while a save is pending or you are typing; merge per trade if that ever bites
 async function refresh() {
-  if (DEMO || !cfg || !DATA || changed.t || document.hidden || document.activeElement?.matches('input,textarea,select')) return;
+  if (DEMO || !cfg || !DATA || changed.t || saveNow.dirty || document.hidden || document.activeElement?.matches('input,textarea,select')) return;
   try {
     const r = await api('journal.json'); if (!r.ok) return;
     const j = await r.json(); if (j.sha === SHA) return;
