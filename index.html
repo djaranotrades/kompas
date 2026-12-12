@@ -1,73 +1,254 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="avond">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#121626">
 <title>Kompas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; font-family: Inter, system-ui, sans-serif; color: #1F2A33; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: linear-gradient(160deg, #DCE6EE, #EEF2F4); }
-  form, #app { width: min(360px, 88vw); padding: 28px; border-radius: 24px; background: rgba(255,255,255,.75); backdrop-filter: blur(14px); box-shadow: 0 10px 40px rgba(30,40,50,.12); display: flex; flex-direction: column; gap: 12px; }
-  h1 { margin: 0 0 4px; font: 600 30px Georgia, serif; }
-  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
-  input { min-height: 44px; padding: 0 14px; border: 1px solid #C2CAD1; border-radius: 999px; font: 15px inherit; }
-  button { min-height: 48px; border: 0; border-radius: 999px; background: #22303C; color: #fff; font: 600 15px inherit; cursor: pointer; }
-  p { margin: 0; font-size: 13px; color: #4E5B66; }
-  .err { color: #9B2C2C; }
+/* Tokens: mirror of the Kompas design system (tokens.json). Theme follows the time of day. */
+:root{--font-serif:"Cormorant Garamond",Georgia,serif;--font-sans:Inter,system-ui,sans-serif;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--radius-sm:10px;--radius-md:16px;--radius-lg:24px;--radius-pill:999px;--glass-blur:18px}
+[data-theme="ochtend"]{--glass:rgba(255,255,255,.62);--glass-strong:rgba(255,255,255,.84);--glass-border:rgba(255,255,255,.72);--ink:#1f2a33;--ink-muted:#4e5b66;--accent:#22303c;--accent-ink:#fff;--highlight:#c47a1e;--gain:#17664b;--loss:#b4462f;--track:rgba(31,42,51,.12);--focus:#22303c;--shadow-glass:0 8px 30px rgba(30,40,50,.14)}
+[data-theme="zand"]{--glass:rgba(250,243,230,.66);--glass-strong:rgba(252,247,238,.88);--glass-border:rgba(255,250,240,.78);--ink:#2b2118;--ink-muted:#5f5040;--accent:#3f5a2a;--accent-ink:#fbf7f1;--highlight:#b8741f;--gain:#2f6f3a;--loss:#a8432a;--track:rgba(43,33,24,.13);--focus:#3f5a2a;--shadow-glass:0 8px 30px rgba(60,40,20,.14)}
+[data-theme="avond"]{--glass:rgba(18,22,38,.52);--glass-strong:rgba(18,22,38,.74);--glass-border:rgba(255,255,255,.16);--ink:#f3efe8;--ink-muted:#c9c2d6;--accent:#e8b15a;--accent-ink:#1d1a17;--highlight:#f2c46d;--gain:#7fe0b2;--loss:#ffa28a;--track:rgba(255,255,255,.16);--focus:#f2c46d;--shadow-glass:0 10px 34px rgba(0,0,0,.36)}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit-font-smoothing:antialiased}
+#scene{position:fixed;inset:-2%;background:#5d6f80 center/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 60s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.04) translate(-.6%,-.4%)}}
+@media (prefers-reduced-motion:reduce){#scene{animation:none}.rise{animation:none!important}}
+.rise{animation:rise .7s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+.k-glass{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-glass);-webkit-backdrop-filter:blur(var(--glass-blur));backdrop-filter:blur(var(--glass-blur))}
+.k-glass--strong{background:var(--glass-strong)}
+.k-serif{font-family:var(--font-serif);font-weight:600}
+.k-label{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted)}
+.k-muted{color:var(--ink-muted)}
+.k-gain{color:var(--gain)}.k-loss{color:var(--loss)}
+.k-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px;padding:0 20px;border-radius:var(--radius-pill);border:1px solid transparent;font:600 15px/1 var(--font-sans);cursor:pointer;background:var(--accent);color:var(--accent-ink);text-decoration:none}
+.k-btn--glass{background:var(--glass);color:var(--ink);border-color:var(--glass-border);-webkit-backdrop-filter:blur(var(--glass-blur));backdrop-filter:blur(var(--glass-blur))}
+.k-btn:focus-visible,.k-nav a:focus-visible,.tab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.k-nav{display:flex;gap:4px;padding:6px;border-radius:var(--radius-pill)}
+.k-nav a{padding:10px 16px;border-radius:var(--radius-pill);font:500 14px/1 var(--font-sans);color:var(--ink);text-decoration:none}
+.k-nav a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.k-bar{height:8px;border-radius:var(--radius-pill);background:var(--track);overflow:hidden}
+.k-bar>i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width 1s ease}
+.k-badge{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--glass-strong);border:2px solid var(--highlight);color:var(--highlight);font:700 18px/1 var(--font-serif)}
+.k-badge--locked{border:2px dashed var(--track);color:var(--ink-muted);background:transparent}
+.k-trade{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-3) 0;border-bottom:1px solid var(--track)}
+.k-trade:last-child{border-bottom:0}
+.k-trade small{display:block;font-size:12px;line-height:16px;color:var(--ink-muted);margin-top:2px}
+
+/* Layout */
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 32px}
+.brand{font:600 26px/1 var(--font-serif);color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.tod{min-height:36px;padding:0 14px;font-size:13px}
+main{position:relative;z-index:1;padding:104px 32px 40px;display:grid;grid-template-columns:minmax(0,500px) minmax(0,380px);gap:20px;align-items:start}
+.col{display:flex;flex-direction:column;gap:20px}
+.hero{padding:24px 28px}
+.hero h1{margin:6px 0 0;font:600 52px/1 var(--font-serif)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 8px;text-align:center}
+.stats>div+div{border-left:1px solid var(--track)}
+.stats b{display:block;font:600 32px/36px var(--font-serif)}
+.card{padding:20px 24px}
+.card h2{margin:0 0 12px;font:600 22px/28px var(--font-serif);display:flex;justify-content:space-between;align-items:baseline}
+.card h2 a{font:600 13px/1 var(--font-sans);color:var(--ink-muted);text-decoration:none}
+.goal{margin-bottom:12px}.goal:last-of-type{margin-bottom:0}
+.goal-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.badges{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--track)}
+.tabbar{display:none}
+
+@media (max-width:760px){
+  header{padding:calc(14px + env(safe-area-inset-top)) 16px 10px}
+  header .k-nav{display:none}
+  main{grid-template-columns:1fr;padding:calc(76px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+  .col{gap:14px}
+  .hero{padding:18px 20px}.hero h1{font-size:40px}
+  .stats b{font-size:26px;line-height:30px}
+  .card{padding:16px 18px}
+  .spacer{height:38vh}
+  .tabbar{display:flex;position:fixed;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));justify-content:space-around;align-items:center;padding:8px 4px;border-radius:28px}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px;font-size:11px;font-weight:600;color:var(--ink-muted);text-decoration:none}
+  .tab[aria-current="page"]{color:var(--ink)}
+  .tab svg{width:22px;height:22px}
+  .add{width:54px;height:54px;border-radius:50%;padding:0;font-size:26px}
+}
+@media (min-width:761px){.spacer{display:none}}
+
+/* Lock screen */
+#lock{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px}
+#lock form{width:min(360px,100%);padding:28px;display:flex;flex-direction:column;gap:12px}
+#lock h1{margin:0 0 4px;font:600 34px/1 var(--font-serif)}
+#lock label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+#lock input{min-height:44px;padding:0 16px;border:1px solid var(--glass-border);border-radius:var(--radius-pill);font:15px var(--font-sans);background:var(--glass-strong);color:var(--ink)}
+#lock p{margin:0;font-size:13px;color:var(--ink-muted)}
+#lock .err{color:var(--loss)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<form id="lock" hidden>
-  <h1>Kompas</h1>
-  <label>Vault name<input id="repo" autocomplete="off" required></label>
-  <label>Key<input id="key" type="password" autocomplete="off" required></label>
-  <button>Unlock</button>
-  <p id="msg">The key stays on this device.</p>
-</form>
-<div id="app" hidden>
-  <h1 id="title">Kompas</h1>
-  <p id="status"></p>
-  <button id="out" type="button">Lock this device</button>
+<div id="scene" aria-hidden="true"></div>
+
+<div id="lock" hidden>
+  <form class="k-glass k-glass--strong">
+    <h1>Kompas</h1>
+    <label>Vault name<input id="repo" autocomplete="off" required></label>
+    <label>Key<input id="key" type="password" autocomplete="off" required></label>
+    <button class="k-btn">Unlock</button>
+    <p id="msg">The key stays on this device.</p>
+  </form>
 </div>
+
+<div id="app" hidden>
+  <header>
+    <span class="brand" id="brand">Kompas</span>
+    <nav class="k-nav k-glass" aria-label="Main">
+      <a href="#" aria-current="page">Home</a><a href="#">Trades</a><a href="#">Calendar</a><a href="#">Insights</a><a href="#">Goals</a>
+    </nav>
+    <button class="k-btn k-btn--glass tod" id="tod" type="button" title="Preview another time of day"></button>
+  </header>
+
+  <main>
+    <div class="col">
+      <div class="spacer"></div>
+      <section class="k-glass hero rise">
+        <div class="k-label" id="monthLabel"></div>
+        <h1 id="arcTitle"></h1>
+      </section>
+      <section class="k-glass stats rise" style="animation-delay:.08s" aria-label="This month">
+        <div><b id="sMonth"></b><span class="k-label">Month</span></div>
+        <div><b id="sWin"></b><span class="k-label">Win rate</span></div>
+        <div><b id="sPlan"></b><span class="k-label">By plan</span></div>
+      </section>
+      <section class="k-glass card rise" style="animation-delay:.16s" aria-label="Goals">
+        <h2>Your goals <a href="#">All goals</a></h2>
+        <div id="goals"></div>
+        <div class="badges" id="badges"></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="k-glass k-glass--strong card rise" style="animation-delay:.24s" aria-label="Latest trades">
+        <h2>Latest trades <a href="#">All trades</a></h2>
+        <div id="trades"></div>
+      </section>
+      <a class="k-btn rise" style="animation-delay:.32s;align-self:flex-start" href="#">Add trades</a>
+    </div>
+  </main>
+
+  <nav class="tabbar k-glass" aria-label="Main">
+    <a class="tab" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Trades</a>
+    <a class="k-btn add" href="#" aria-label="Add trades">+</a>
+    <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Goals</a>
+    <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+  </nav>
+</div>
+
 <script>
-// ponytail: shell only. Nothing personal lives in this public repo;
-// vault name + key are typed once per device and kept in localStorage.
+// ponytail: one file, no build step. Nothing personal lives in this public repo:
+// data and art load from the private vault after unlock (or from KOMPAS_DEMO in a private preview).
 const $ = id => document.getElementById(id);
-const gh = (cfg, path) => fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, {
-  headers: { Authorization: `Bearer ${cfg.key}`, Accept: 'application/vnd.github+json' }
+const DEMO = window.KOMPAS_DEMO || null;
+const TODS = [
+  { id: 'morning', name: 'Morning', theme: 'ochtend', from: 5 },
+  { id: 'afternoon', name: 'Afternoon', theme: 'zand', from: 12 },
+  { id: 'evening', name: 'Evening', theme: 'avond', from: 17 }
+];
+const todNow = (h = new Date().getHours()) => h >= 17 || h < 5 ? TODS[2] : h >= 12 ? TODS[1] : TODS[0];
+let tod = todNow(), cfg = null, art = {};
+
+// ---- vault access (GitHub contents API; key never leaves this device) ----
+const api = (path, raw) => fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, {
+  headers: { Authorization: `Bearer ${cfg.key}`, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' }
 });
-
-function load() {
-  try { return JSON.parse(localStorage.getItem('kompas') || 'null'); } catch { return null; }
+async function artUrl(name) {
+  if (DEMO) return DEMO.art[name];
+  if (art[name]) return art[name];
+  const r = await api(`art/${name}.jpg`, true);
+  return r.ok ? (art[name] = URL.createObjectURL(await r.blob())) : null;
 }
 
-async function open(cfg) {
-  const r = await fetch(`https://api.github.com/repos/${cfg.repo}`, { headers: { Authorization: `Bearer ${cfg.key}` } });
-  if (!r.ok) throw new Error(r.status === 404 ? 'Vault not found with this key.' : `GitHub said ${r.status}.`);
-  const j = await gh(cfg, 'journal.json');
+// ---- scene + theme follow the time of day ----
+async function paint() {
+  document.documentElement.dataset.theme = tod.theme;
+  document.querySelector('meta[name=theme-color]').content = tod.theme === 'avond' ? '#121626' : '#e9eef2';
+  const portrait = innerWidth / innerHeight < 0.8;
+  const url = await artUrl(`home-${tod.id}-${portrait ? 'phone' : 'desktop'}`);
+  if (url) $('scene').style.backgroundImage = `url("${url}")`;
+  $('tod').textContent = tod.name;
+}
+$('tod').onclick = () => { paint.manual = true; tod =TODS[(TODS.indexOf(tod) + 1) % 3]; paint(); };
+addEventListener('resize', () => { clearTimeout(paint.t); paint.t = setTimeout(paint, 300); });
+setInterval(() => { const t = todNow(); if (t !== tod && !paint.manual) { tod = t; paint(); } }, 60000);
+
+// ---- Home ----
+const eur = n => (n < 0 ? '−€' : n > 0 ? '+€' : '€') + Math.abs(n).toFixed(2);
+const pct = n => Math.round(n * 100) + '%';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtDay = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+function renderHome(data) {
+  const now = new Date(), ym = now.toISOString().slice(0, 7);
+  const month = data.trades.filter(t => t.tOut.startsWith(ym));
+  const net = month.reduce((s, t) => s + t.net, 0);
+  const wins = month.filter(t => t.net > 0).length;
+  const planned = month.filter(t => t.plan).length;
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+
+  $('brand').textContent = data.settings?.title || 'Kompas';
+  $('monthLabel').textContent = `${now.toLocaleDateString('en-GB', { month: 'long' })} · ${daysLeft} days left`;
+  $('arcTitle').textContent = data.goals?.monthTitle || 'This month';
+  $('sMonth').textContent = eur(net);
+  $('sMonth').className = net >= 0 ? 'k-gain' : 'k-loss';
+  $('sWin').textContent = month.length ? pct(wins / month.length) : '–';
+  $('sPlan').textContent = `${planned}/${month.length}`;
+
+  $('goals').innerHTML = (data.goals?.list || []).map(g => {
+    const p = Math.max(0, Math.min(1, g.progress));
+    return `<div class="goal"><div class="goal-top"><span><b>${esc(g.level)}</b> · ${esc(g.text)}</span><span>${pct(p)}</span></div><div class="k-bar" role="progressbar" aria-valuenow="${Math.round(p * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p * 100}%"></i></div></div>`;
+  }).join('');
+  $('badges').innerHTML = (data.badges || []).map(b =>
+    `<span class="k-badge${b.earned ? '' : ' k-badge--locked'}" title="${esc(b.name)}">${b.earned ? esc(b.icon) : '?'}</span>`).join('');
+
+  $('trades').innerHTML = [...data.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 5).map(t =>
+    `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)}${t.exit === 'hand' ? ' · closed by hand' : ''}</small></span><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b></div>`).join('');
+}
+
+async function openApp(data) {
   $('lock').hidden = true; $('app').hidden = false;
-  if (j.status === 404) { $('status').textContent = 'Unlocked. Vault is empty for now.'; return; }
-  if (!j.ok) throw new Error(`Could not read the journal (${j.status}).`);
-  const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob((await j.json()).content.replace(/\n/g, '')), c => c.charCodeAt(0))));
-  $('title').textContent = data.settings?.title || 'Kompas';
-  $('status').textContent = `Unlocked. ${(data.trades || []).length} trades in the vault.`;
+  renderHome(data); await paint();
 }
 
-$('lock').onsubmit = async e => {
+// ---- lock ----
+async function unlock(c) {
+  cfg = c;
+  const r = await api('journal.json');
+  if (r.status === 404) throw new Error('Vault is empty for now.');
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'This key does not open the vault.' : `GitHub said ${r.status}.`);
+  const j = await r.json();
+  const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), ch => ch.charCodeAt(0))));
+  await openApp(data);
+}
+$('lock').querySelector('form').onsubmit = async e => {
   e.preventDefault();
-  const cfg = { repo: $('repo').value.trim(), key: $('key').value.trim() };
-  if (!cfg.repo.includes('/')) cfg.repo = 'djaranotrades/' + cfg.repo; // ponytail: owner is public anyway (it's in the URL)
-  $('msg').className = ''; $('msg').textContent = 'Checking…';
-  try { await open(cfg); localStorage.setItem('kompas', JSON.stringify(cfg)); }
+  const c = { repo: $('repo').value.trim(), key: $('key').value.trim() };
+  if (!c.repo.includes('/')) c.repo = 'djaranotrades/' + c.repo;
+  $('msg').className = ''; $('msg').textContent = 'Opening…';
+  try { await unlock(c); localStorage.setItem('kompas', JSON.stringify(c)); }
   catch (err) { $('msg').className = 'err'; $('msg').textContent = err.message; }
 };
 
-$('out').onclick = () => { localStorage.removeItem('kompas'); location.reload(); };
-
-const saved = load();
-if (saved) open(saved).catch(err => { $('lock').hidden = false; $('app').hidden = true; $('msg').className = 'err'; $('msg').textContent = err.message; });
-else $('lock').hidden = false;
+if (DEMO) openApp(DEMO.data);
+else {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('kompas')); } catch {}
+  if (saved) unlock(saved).catch(err => { $('lock').hidden = false; $('msg').className = 'err'; $('msg').textContent = err.message; });
+  else $('lock').hidden = false;
+}
 </script>
 </body>
 </html>
