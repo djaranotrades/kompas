@@ -6,6 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#121626">
 <title>Kompas</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#262d4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kompas">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -18,8 +25,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit-font-smoothing:antialiased}
-#scene{position:fixed;inset:0;background:#5d6f80 60% 50%/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 60s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.015)}}
+#scene{position:fixed;inset:0;background:#5d6f80 60% 50%/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 40s ease-in-out infinite alternate;translate:var(--px,0) var(--py,0);transition:opacity 1.2s ease,translate 1.2s cubic-bezier(.2,.8,.2,1)}
+@keyframes drift{from{transform:scale(1.05)}to{transform:scale(1.09) translate(-.8%,-.6%)}}
 @media (prefers-reduced-motion:reduce){#scene{animation:none}.rise{animation:none!important}}
 .rise{animation:rise .7s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
@@ -49,6 +56,8 @@ body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit
 /* Layout. Three candidate layouts (data-layout a|b|c) share the same blocks. */
 header{position:fixed;top:16px;left:24px;right:24px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 8px 8px 24px;border-radius:var(--radius-lg)}
 .brand{font:600 24px/1 var(--font-serif)}
+.brand-wrap{display:flex;align-items:center;gap:10px}
+.brand-icon{width:34px;height:34px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 header .k-nav{padding:0;background:none;border:0;box-shadow:none}
 .hdr-r{display:flex;align-items:center;gap:8px}
 .tod{min-height:40px;padding:0 14px;font-size:13px}
@@ -68,9 +77,14 @@ main{position:relative;z-index:1;padding:112px 48px 48px;display:grid;gap:24px;m
 .card{padding:24px}
 .card h2{margin:0 0 12px;font:600 24px/28px var(--font-serif);display:flex;justify-content:space-between;align-items:baseline}
 .card h2 a{font:600 13px/1 var(--font-sans);color:var(--ink-muted);text-decoration:none}
-.goal{margin-bottom:12px}.goal:last-of-type{margin-bottom:0}
+.a-goals{display:flex;flex-direction:column}
+#goals{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:12px}
+.goal-sub{display:block;margin-top:5px;font-size:12px;line-height:16px;color:var(--ink-muted)}
+.goal-more{align-self:flex-start;font-size:13px;color:var(--ink-muted)}
+.goal-more:hover{color:var(--ink)}
 .goal-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
-.badges{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--track)}
+.badges{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:16px;padding-top:16px;border-top:1px solid var(--track)}
+.badges .k-badge{width:100%;max-width:52px;height:auto;aspect-ratio:1;justify-self:center}
 /* Expand panel (design system: Expand) */
 .k-expand{overflow:hidden}
 .k-expand__head{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 24px;cursor:pointer;color:var(--ink)}
@@ -110,6 +124,8 @@ main[data-layout="a"] .a-ins{display:none}
 .k-drawer{position:fixed;z-index:4;top:96px;right:24px;bottom:24px;width:min(760px,calc(100vw - 980px));min-width:520px;display:flex;flex-direction:column;border-radius:var(--radius-lg);transform:translateX(calc(100% + 40px));transition:transform .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),left .45s}
 .k-drawer[data-open="true"]{transform:none}
 .k-drawer[data-full="true"]{width:calc(100vw - 48px)}
+.k-drawer[data-full="true"] .k-drawer__body{padding-left:max(24px,calc(50% - 480px));padding-right:max(24px,calc(50% - 480px))}
+.k-drawer[data-full="true"] .k-drawer__head{padding-left:max(24px,calc(50% - 480px));padding-right:max(18px,calc(50% - 480px))}
 .k-drawer__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 14px 24px;border-bottom:1px solid var(--track)}
 .k-drawer__head h2{margin:0;font:600 30px/34px var(--font-serif)}
 .k-drawer__tools{display:flex;gap:8px}
@@ -142,6 +158,162 @@ main,.a-ins{transition:opacity .3s}
   .add{width:54px;height:54px;border-radius:50%;padding:0;font-size:26px}
 }
 
+/* ---- Step 2 components (design system: Field, Calendar, Breakdown, Shots, Toast) ---- */
+.k-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.k-input{width:100%;min-height:44px;padding:0 16px;border:1px solid var(--glass-border);border-radius:var(--radius-pill);font:15px var(--font-sans);background:var(--glass);color:var(--ink)}
+textarea.k-input{min-height:88px;padding:12px 16px;border-radius:var(--radius-md);resize:vertical;line-height:22px}
+select.k-input{cursor:pointer}
+.k-input:focus-visible,.k-chip-btn:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.k-chips{display:flex;flex-wrap:wrap;gap:8px}
+.k-sec{padding:20px 0;border-bottom:1px solid var(--track);display:flex;flex-direction:column;gap:14px}
+.k-sec:last-child{border-bottom:0}
+.k-sec h3{margin:0;font:600 22px/26px var(--font-serif)}
+.k-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.k-tools{display:flex;flex-direction:column;gap:12px;padding:12px 0 4px}
+.k-expand__body.k-col{display:flex;flex-direction:column;gap:12px}
+.k-btn:disabled{opacity:.45;cursor:not-allowed}
+.k-btn--glass:not(:disabled):hover,.k-btn--glass[aria-current="page"],.k-nav a:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.k-btn:not(.k-btn--glass):not(.k-btn--chip):hover{filter:brightness(1.12)}
+.k-cal__d.k-cal__d--gain{background:color-mix(in srgb,var(--gain) 24%,transparent)}
+.k-cal__d.k-cal__d--loss{background:color-mix(in srgb,var(--loss) 24%,transparent)}
+.k-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.k-pill{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:var(--radius-pill);background:var(--track);font-size:12px;line-height:16px;color:var(--ink-muted)}
+.k-pill b{font:600 15px/18px var(--font-serif);color:var(--ink)}
+.k-pill--gain{background:color-mix(in srgb,var(--gain) 18%,transparent)}.k-pill--gain b{color:var(--gain)}
+.k-pill--loss{background:color-mix(in srgb,var(--loss) 18%,transparent)}.k-pill--loss b{color:var(--loss)}
+.k-weeks{display:flex;flex-direction:column;gap:6px}
+.k-wk{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(120px,1.3fr) minmax(60px,1.4fr) auto;gap:4px 16px;align-items:center;padding:10px 14px;border-radius:var(--radius-md);background:var(--track);cursor:pointer;font-size:14px}
+.k-wk:hover{outline:1px solid var(--glass-border)}.k-wk:focus-visible{outline:2px solid var(--focus)}
+.k-wk small{display:block;color:var(--ink-muted);font-size:12px}
+.k-wk>b{font:600 18px/22px var(--font-serif);text-align:right;min-width:80px}
+.k-wk .k-bar{height:6px}
+.k-wk--gain{background:color-mix(in srgb,var(--gain) 14%,transparent)}.k-wk--loss{background:color-mix(in srgb,var(--loss) 14%,transparent)}
+.k-month{padding:14px 2px 4px;display:flex;justify-content:space-between}
+.day b{white-space:nowrap;font-size:14px}
+.k-big{font:600 34px/38px var(--font-serif)}
+.k-headrow{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:16px 0 4px}
+.k-dayh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 4px;padding:10px 14px;border-radius:var(--radius-md);background:var(--track)}
+.k-dayh:first-child{margin-top:8px}
+.k-dayh span{font:600 20px/24px var(--font-serif)}
+.k-dayh small{display:block;font:500 12px/16px var(--font-sans);color:var(--ink-muted);margin-top:2px}
+.k-dayh--gain{background:color-mix(in srgb,var(--gain) 16%,transparent)}.k-dayh--loss{background:color-mix(in srgb,var(--loss) 16%,transparent)}
+.k-dayh b{font:600 20px/24px var(--font-serif)}
+button.k-trade{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-3) 8px;margin:0 -8px;width:calc(100% + 16px);border-bottom:1px solid var(--track);border-radius:var(--radius-sm);cursor:pointer}
+button.k-trade:hover{background:var(--track)}
+button.k-trade:focus-visible{outline:2px solid var(--focus)}
+.k-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--radius-pill);background:var(--track);font-size:11px;font-weight:600;vertical-align:1px}
+.k-empty{padding:28px 0;color:var(--ink-muted)}
+.k-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.k-stats .kpi b{font-size:24px;line-height:28px}
+/* Calendar */
+.k-calnav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.k-calnav b{font:600 24px/28px var(--font-serif)}
+.k-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.15fr);gap:6px}
+.k-cal__h{text-align:center;padding:4px 0}
+.k-cal__d{all:unset;box-sizing:border-box;min-height:78px;padding:8px;border-radius:var(--radius-md);background:var(--track);display:flex;flex-direction:column;justify-content:space-between;gap:4px;cursor:pointer;font-size:12px;line-height:16px;min-width:0}
+.k-cal__d:hover{outline:1px solid var(--glass-border)}
+.k-cal__d:focus-visible{outline:2px solid var(--focus)}
+.k-cal__d b{font:600 16px/20px var(--font-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-cal__d--out{opacity:.38}
+.k-cal__d--today{box-shadow:inset 0 0 0 2px var(--highlight)}
+.k-cal__d--wk{background:var(--glass);border:1px solid var(--glass-border)}
+.k-cal__d .s{display:none}
+/* Breakdown rows */
+.k-brk{display:grid;grid-template-columns:minmax(90px,1.1fr) minmax(60px,2fr) auto;gap:6px 14px;align-items:center;font-size:14px}
+.k-brk .k-bar{height:6px}
+.k-brk small{color:var(--ink-muted);font-size:12px;display:block}
+.k-bar--gain>i{background:var(--gain)}.k-bar--loss>i{background:var(--loss)}
+.k-ins{display:flex;flex-direction:column}
+/* Screenshots */
+.k-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.k-shot{position:relative;aspect-ratio:16/10;border-radius:var(--radius-md);overflow:hidden;background:var(--track)}
+.k-shot img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.k-shot button{position:absolute;top:6px;width:32px;height:32px;min-height:0;padding:0;font-size:15px}
+.k-shot [data-star]{right:44px}.k-shot [data-unshot]{right:6px}
+.k-shot [data-star][aria-pressed="true"]{color:var(--highlight);border-color:var(--highlight)}
+.k-drop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ink-muted)}
+#zoom{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:24px;cursor:zoom-out}
+#zoom img{max-width:100%;max-height:100%;border-radius:var(--radius-md)}
+/* Goals + badges page */
+.k-goal{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--track)}
+.k-goal:last-child{border-bottom:0}
+.k-goal .goal-top{margin:0;align-items:center;gap:10px}
+.k-goal .k-bar--over>i{background:var(--loss)}
+.k-badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.k-badges>div{display:flex;align-items:center;gap:10px;font-size:13px;line-height:17px}
+.k-mini{min-height:32px;padding:0 12px;font-size:12px}
+/* Toast */
+/* Fox companion: peeks out from behind the left edge of the drawer, sleeps in empty states, leaps in celebration toasts */
+.k-foxpeek{position:absolute;z-index:2;top:74px;left:-146px;width:159px;height:260px;pointer-events:none;visibility:hidden;transition:visibility 0s linear .45s}
+.k-drawer[data-open="true"] .k-foxpeek.is-in{visibility:visible;transition:none}
+.k-foxpeek img{position:absolute;right:0;top:0;height:260px;width:auto;filter:drop-shadow(-3px 5px 7px rgba(0,0,0,.2))}
+.k-drawer[data-full="true"] .k-foxpeek{display:none}
+@media (max-width:1500px){.k-foxpeek{display:none}}
+.has-fox .k-empty{text-align:center}
+.has-fox .k-empty::before{content:"";display:block;width:150px;height:80px;margin:0 auto 10px;background:var(--fox-sleep) center/contain no-repeat;opacity:.95}
+.k-toast__fox{height:46px;margin:-14px 0 -8px -8px;animation:leap .7s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes leap{from{transform:translate(-14px,10px) rotate(-8deg);opacity:0}}
+
+/* Calm motion you can feel: cards lift on hover, the chart draws itself, drawer content fades in, badges react */
+.card,.kpi,.a-ov,.a-ins{transition:transform .8s cubic-bezier(.22,.61,.36,1),box-shadow .8s cubic-bezier(.22,.61,.36,1)}
+@media (hover:hover){.card:hover,.kpi:hover,.a-ov:hover,.a-ins:hover{transform:translateY(-1px);box-shadow:0 12px 32px rgba(0,0,0,.08)}}
+.intro #chart .line{stroke-dasharray:1;animation:draw 1.8s cubic-bezier(.4,0,.2,1) .3s both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.enter>*{animation:rise .5s ease both}
+.enter>*:nth-child(2){animation-delay:.06s}.enter>*:nth-child(3){animation-delay:.12s}.enter>*:nth-child(4){animation-delay:.18s}.enter>*:nth-child(n+5){animation-delay:.24s}
+.k-badge{transition:transform .6s cubic-bezier(.22,.61,.36,1)}
+@media (hover:hover){.k-badge:not(.k-badge--locked):hover{transform:scale(1.06) rotate(-3deg)}}
+.k-badge__lv{position:absolute;right:-2px;bottom:-2px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;display:grid;place-items:center;font:700 10px/1 var(--font-sans);font-style:normal;color:#2a1f10;background:#d9a15f;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.k-badge.k-badge--art{overflow:visible}.k-badge--art::after{display:none}
+.k-badge--t2 .k-badge__lv{background:#e3e8ef}.k-badge--t2 img{filter:drop-shadow(0 0 4px rgba(225,232,240,.8))}
+.k-badge--t3 .k-badge__lv{background:#f3c44f}.k-badge--t3 img{filter:drop-shadow(0 0 6px rgba(255,205,90,.85))}
+.k-badge--t4 .k-badge__lv{background:linear-gradient(135deg,#f9e27c,#e58ad9,#7fd3f2)}.k-badge--t4 img{animation:legend 4s ease-in-out infinite}
+@keyframes legend{50%{filter:drop-shadow(0 0 10px rgba(255,215,120,.95))}}
+.k-badges .k-bar{display:block;height:4px;margin-top:5px;max-width:120px}
+html.no-motion #scene{translate:none}
+@media (prefers-reduced-motion:reduce){.k-foxpeek img{transition:none}.intro #chart .line,.enter>*,.k-toast__fox,.k-foxpeek.is-in img{animation:none}#scene{translate:none}}
+.k-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 20px;border:1.5px dashed var(--track);border-radius:var(--radius-md);cursor:pointer;text-align:center;transition:border-color .4s ease,background .4s ease}
+.k-drop:hover,.k-drop.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.k-imp{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.k-imp>div{display:flex;justify-content:space-between;gap:12px}.k-imp p{margin:8px 0 0}
+.k-toast{position:fixed;z-index:30;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 20px;font-size:14px;max-width:calc(100vw - 32px)}
+.k-drawer__head h2{flex:1;min-width:0}
+#drawerBack{margin-right:-4px}
+html.no-motion *{animation:none!important;transition:none!important}
+@media (max-width:760px){
+  .k-cal{gap:4px}.k-cal__d{min-height:58px;padding:5px;border-radius:var(--radius-sm)}
+  .k-cal__d b{font-size:12px;line-height:16px;font-family:var(--font-sans)}.k-cal__d .f{display:none}.k-cal__d .s{display:inline}.k-cal__d .n{display:none}
+  .k-toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+  .k-brk{grid-template-columns:minmax(80px,1fr) minmax(40px,1fr) auto}
+}
+
+/* ---- Motion (design system: Motion): calm, one thing at a time, all off when the device asks for less motion ---- */
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#fx .mist{position:absolute;left:-30%;width:90%;height:38%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.22),transparent);filter:blur(8px);animation:mist 55s linear infinite}
+#fx .m1{bottom:14%}#fx .m2{bottom:2%;left:-60%;animation-duration:80s;animation-delay:-40s;opacity:.7}
+@keyframes mist{to{transform:translateX(150%)}}
+[data-theme="avond"] #fx .mist{background:radial-gradient(closest-side,rgba(190,200,255,.10),transparent)}
+#fx .glow{position:absolute;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,170,.35),transparent);animation:breathe 9s ease-in-out infinite alternate}
+[data-theme="ochtend"] #fx .glow{left:-18vmax;top:2vmax}
+[data-theme="zand"] #fx .glow{right:-20vmax;top:-22vmax;opacity:.7}
+[data-theme="avond"] #fx .glow{right:8vmax;top:14vmax;width:40vmax;height:40vmax;background:radial-gradient(closest-side,rgba(255,170,90,.22),transparent)}
+@keyframes breathe{from{opacity:.35}to{opacity:1}}
+#flies i{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe9a3;box-shadow:0 0 10px 3px rgba(255,220,120,.55);opacity:0;animation:fly var(--d) ease-in-out var(--w) infinite}
+@keyframes fly{0%,100%{opacity:0;transform:translate(0,0)}30%{opacity:.9}50%{transform:translate(var(--x),var(--y))}70%{opacity:.6}}
+html:not([data-theme="avond"]) #flies i{width:4px;height:4px;background:#fff;box-shadow:0 0 8px 2px rgba(255,255,255,.6)}
+.intro .k-bar>i{animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{width:0}}
+.k-badge{position:relative;overflow:hidden}
+.k-badge--art{border:0;background:none;width:54px;height:54px}
+.k-badge--art img{width:100%;height:100%;object-fit:contain;display:block}
+.k-badge--art.k-badge--locked img{filter:grayscale(1);opacity:.4}
+.k-badges .k-badge--art{width:64px;height:64px}
+.intro .k-badge:not(.k-badge--locked)::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%);animation:shine 1.4s ease .9s both}
+@keyframes shine{to{transform:translateX(120%)}}
+.k-spark{position:fixed;z-index:40;width:8px;height:8px;pointer-events:none;color:var(--highlight);font-size:14px;line-height:8px;animation:spark .9s ease-out forwards}
+@keyframes spark{from{opacity:1;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){#fx,.k-spark{display:none}.intro .k-bar>i,.intro .k-badge::after{animation:none}}
+html.no-motion #fx{display:none}
+
 /* Lock screen */
 #lock{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px}
 #lock form{width:min(360px,100%);padding:28px;display:flex;flex-direction:column;gap:12px}
@@ -155,27 +327,28 @@ main,.a-ins{transition:opacity .3s}
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"><i class="mist m1"></i><i class="mist m2"></i><i class="glow"></i><span id="flies"></span></div>
 
 <div id="lock" hidden>
   <form class="k-glass k-glass--strong">
     <h1>Kompas</h1>
-    <label>Vault name<input id="repo" autocomplete="off" required></label>
-    <label>Key<input id="key" type="password" autocomplete="off" required></label>
+    <label>Vault<input id="repo" autocomplete="off" required value="djaranotrades/kompas-data"></label>
+    <label>Key<input id="key" type="password" autocomplete="off" required placeholder="github_pat_…"></label>
     <button class="k-btn">Unlock</button>
-    <p id="msg">The key stays on this device.</p>
+    <p id="msg">The key stays on this device. Need one? <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a key on GitHub</a>: only the kompas-data repository, Contents read and write.</p>
   </form>
 </div>
 
 <div id="app" hidden>
   <header class="k-glass">
-    <span class="brand" id="brand">Kompas</span>
+    <span class="brand-wrap"><img class="brand-icon" src="icons/icon-192.png" alt=""><span class="brand" id="brand">Kompas</span></span>
     <nav class="k-nav" aria-label="Main">
       <a href="#" data-tab="home" aria-current="page">Home</a><a href="#" data-tab="trades">Trades</a><a href="#" data-tab="calendar">Calendar</a><a href="#" data-tab="insights">Insights</a><a href="#" data-tab="goals">Goals</a>
     </nav>
     <div class="hdr-r">
       <button class="k-btn k-btn--glass tod" id="tod" type="button" title="Preview another time of day"></button>
-      <a class="k-btn hdr-add" href="#">+ Add trades</a>
-      <a class="k-btn k-btn--glass icon-btn" href="#" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+      <a class="k-btn hdr-add" href="#" data-tab="add">+ Add trades</a>
+      <a class="k-btn k-btn--glass icon-btn" href="#" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
     </div>
   </header>
 
@@ -184,7 +357,7 @@ main,.a-ins{transition:opacity .3s}
       <div class="k-label" id="monthLabel"></div>
       <h1 id="arcTitle"></h1>
       <p id="arcLine"></p>
-      <div class="row-btns"><a class="k-btn" href="#">Weekly review</a><a class="k-btn k-btn--glass" href="#" data-tab="calendar">Calendar</a></div>
+      <div class="row-btns"><a class="k-btn k-btn--glass" href="#" data-tab="review">Weekly review</a><a class="k-btn k-btn--glass" href="#" data-tab="calendar">Calendar</a></div>
     </section>
     <section class="a-kpis kpis rise" style="animation-delay:.06s" aria-label="Key numbers" id="kpis"></section>
     <section class="a-ov k-glass k-expand rise" id="overview" data-open="true" style="animation-delay:.12s">
@@ -225,12 +398,14 @@ main,.a-ins{transition:opacity .3s}
   <nav class="tabbar k-glass" aria-label="Main">
     <a class="tab" href="#" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
     <a class="tab" href="#" data-tab="trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Trades</a>
-    <a class="k-btn add" href="#" aria-label="Add trades">+</a>
+    <a class="k-btn add" href="#" data-tab="add" aria-label="Add trades">+</a>
     <a class="tab" href="#" data-tab="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Goals</a>
-    <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
+    <a class="tab" href="#" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
   </nav>
   <aside class="k-drawer k-glass k-glass--strong" id="drawer" data-open="false" data-full="false" aria-label="Section" aria-hidden="true">
+    <div class="k-foxpeek" id="foxPeek" aria-hidden="true"><img alt="" id="foxPeekImg"></div>
     <div class="k-drawer__head">
+      <button class="k-btn k-btn--glass icon-btn" type="button" id="drawerBack" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
       <h2 id="drawerTitle"></h2>
       <div class="k-drawer__tools">
         <button class="k-btn k-btn--glass icon-btn k-drawer__full" type="button" id="drawerFull" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -241,6 +416,240 @@ main,.a-ins{transition:opacity .3s}
   </aside>
 </div>
 
+<script>
+// Import engine from the first journal (Captain's Trading Log), unchanged: CSV in, trades out.
+const V1 = (() => {
+// ===== Import engine: CSV in, trades out. No DOM in here. =====
+const CCY='EUR USD GBP JPY CHF CAD AUD NZD SEK NOK DKK PLN HUF CZK ZAR MXN SGD HKD TRY CNH'.split(' ');
+const IDX={US500:'USD',US30:'USD',USTEC:'USD',US2000:'USD',NAS100:'USD',SPX500:'USD',UK100:'GBP',DE40:'EUR',GER40:'EUR',FRA40:'EUR',EU50:'EUR',JP225:'JPY',HK50:'HKD',SMI:'CHF',AUS200:'AUD',FRA40:'EUR',WTI:'USD'};
+// Trade Nation platform names -> the symbols TradingView uses
+const TNSYM={'Spot Gold (Fixed Spreads)':'XAUUSD','Spot Silver (Fixed Spreads)':'XAGUSD','Japan 225':'JP225','Germany 40':'DE40','US 500 (per 1.0)':'US500','UK 100':'UK100','Wall Street 30':'US30','US Tech 100':'USTEC','France 40':'FRA40','Hong Kong 50':'HK50','Switzerland 20':'SMI','Australia 200':'AUS200','US Light Crude':'WTI'};
+const tnSym=s=>TNSYM[s]||(/^[A-Z]{3}\/[A-Z]{3}$/.test(s)?s.replace('/',''):s.toUpperCase());
+const isFX=s=>/^[A-Z]{6}$/.test(s)&&CCY.includes(s.slice(0,3))&&CCY.includes(s.slice(3));
+const quoteOf=s=>IDX[s]||(/^[A-Z]{6}$/.test(s)?s.slice(3):null);
+const sizeOf=s=>isFX(s)?1e5:IDX[s]?1:null; // ponytail: metals/crypto get no € estimate until a broker P/L on that symbol calibrates it
+const K=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+const pad=n=>String(n).padStart(2,'0');
+const isoLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const ms=t=>t?new Date(t).getTime():NaN;
+const r2=x=>x==null||!isFinite(x)?null:Math.round(x*100)/100;
+function num(v){if(v==null)return null;let s=String(v).trim().replace(/[€$£\s%+]/g,'');if(/^-?\d+,\d+$/.test(s))s=s.replace(',','.');else s=s.replace(/,/g,'');const n=parseFloat(s);return s&&isFinite(n)?n:null}
+function toTime(v){
+  if(!v)return null;v=String(v).trim();let m;
+  if(/(z|[+-]\d\d:?\d\d)$/i.test(v)&&!isNaN(Date.parse(v)))return isoLocal(new Date(v));
+  if(m=v.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/))return`${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4]||0)}:${m[5]||'00'}:${m[6]||'00'}`;
+  if(m=v.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4}|\d{2})(?!\d)(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)){let d=m[1],mo=m[2];if(m[3].length===2)m[3]='20'+m[3];if(+mo>12)[d,mo]=[mo,d];return`${m[3]}-${pad(mo)}-${pad(d)}T${pad(m[4]||0)}:${m[5]||'00'}:${m[6]||'00'}`}
+  const t=Date.parse(v);return isNaN(t)?null:isoLocal(new Date(t));
+}
+// Trade Nation's own platform writes times in UK time: turn them into this device's local time
+let LDN;const fromLondon=t=>{if(!t)return t;const[y,mo,d,H,M,S]=t.split(/[-T:]/).map(Number),g=Date.UTC(y,mo-1,d,H,M,S);
+  LDN??=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const p=Object.fromEntries(LDN.formatToParts(new Date(g)).map(x=>[x.type,+x.value]));return isoLocal(new Date(2*g-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)))};
+function decodeBytes(u){return new TextDecoder(u[0]===0xFF&&u[1]===0xFE?'utf-16le':u[0]===0xFE&&u[1]===0xFF?'utf-16be':'utf-8').decode(u)}
+function hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');
+  const first=text.slice(0,text.indexOf('\n')>>>0);
+  const d=[',',';','\t'].sort((x,y)=>first.split(y).length-first.split(x).length)[0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c=='"'){if(text[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;
+    else if(c==d){row.push(f.replace(/^=/,''));f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&text[i+1]=='\n')i++;row.push(f.replace(/^=/,''));f='';if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f.replace(/^=/,''));if(row.some(x=>x.trim()))rows.push(row);
+  return rows;
+}
+// Read one file. Returns {kind, ...}. Kinds: orders, positions, account, log, trades, unknown.
+function readFile(name,text,now=isoLocal(new Date())){
+  const rows=parseCSV(text);if(!rows.length)return{kind:'unknown'};
+  const head=rows[0].map(K),body=rows.slice(1);
+  const st=name.match(/(\d{4}-\d\d-\d\d)T(\d\d)[_:](\d\d)[_:](\d\d)(?:\.\d+)?Z/);
+  const at=st?isoLocal(new Date(`${st[1]}T${st[2]}:${st[3]}:${st[4]}Z`)):now;
+  const ix=(...n)=>{for(const x of n){const i=head.indexOf(x);if(i>=0)return i}return-1};
+  const g=(r,i)=>i<0?'':String(r[i]??'').trim();
+  if(head.includes('accountbalance')){const r=body[0]||[];return{kind:'account',at,bal:num(g(r,ix('accountbalance'))),eq:num(g(r,ix('accountvaluation','equity')))}}
+  if(head.includes('positionid')){
+    const c={s:ix('symbol'),sd:ix('side'),q:ix('qty'),p:ix('avgfillprice'),tp:ix('takeprofit'),sl:ix('stoploss'),pl:ix('profitvalue'),cc:ix('profitcurrency'),id:ix('positionid')};
+    return{kind:'positions',at,pos:body.map(r=>({sym:g(r,c.s).toUpperCase(),dir:/short|sell/i.test(g(r,c.sd))?-1:1,qty:num(g(r,c.q)),price:num(g(r,c.p)),tp:num(g(r,c.tp)),sl:num(g(r,c.sl)),float:num(g(r,c.pl)),ccy:g(r,c.cc),id:g(r,c.id)}))};
+  }
+  if(head.includes('tradeid')&&head.includes('openpl')){ // Trade Nation platform: open positions (P/L in the market's own currency)
+    const c={s:ix('market'),sd:ix('direction'),q:ix('amount'),p:ix('openprice'),pl:ix('openpl'),sl:ix('stopprice'),tp:ix('limitprice'),id:ix('tradeid'),t:ix('tradeplaced')};
+    return{kind:'positions',at,pos:body.map(r=>{const sym=tnSym(g(r,c.s));return{sym,dir:/sell|short/i.test(g(r,c.sd))?-1:1,qty:Math.abs(num(g(r,c.q))),price:num(g(r,c.p)),tp:num(g(r,c.tp)),sl:num(g(r,c.sl)),float:num(g(r,c.pl)),fc:quoteOf(sym),id:g(r,c.id),t:fromLondon(toTime(g(r,c.t)))}}).filter(p=>p.sym)};
+  }
+  if(head.includes('ifdstop')&&head.includes('market')){ // Trade Nation platform: waiting orders
+    const c={s:ix('market'),q:ix('amount'),st:ix('stop'),lm:ix('limit'),sl:ix('ifdstop'),tp:ix('ifdlimit'),t:ix('orderplaced')};
+    return{kind:'pending',at,pend:body.map(r=>{const q=num(g(r,c.q)),st=num(g(r,c.st));return{sym:tnSym(g(r,c.s)),dir:q<0?-1:1,type:st!=null?'STP':'LMT',price:st??num(g(r,c.lm)),sl:num(g(r,c.sl)),tp:num(g(r,c.tp)),qty:Math.abs(q),t:fromLondon(toTime(g(r,c.t)))}}).filter(p=>p.sym)};
+  }
+  if(head.includes('transactiondate')&&head.includes('action')){ // Trade Nation platform: transaction history = settled trades, funding, conversions, deposits
+    const c={t:ix('transactiondate'),id:ix('serial'),a:ix('action'),d:ix('description'),q:ix('amount'),to:ix('opendate'),op:ix('opening'),cl:ix('closing'),pl:ix('pl'),b:ix('balance'),cc:ix('currency')},rows=[];
+    for(const r of body){const a=g(r,c.a),d=g(r,c.d),t=fromLondon(toTime(g(r,c.t))),base={pl:num(g(r,c.pl)),c:g(r,c.cc),b:num(g(r,c.b)),t,id:g(r,c.id)};let m;if(!t)continue;
+      if(/^trade (receivable|payable)$/i.test(a))rows.push({x:'T',s:tnSym(d),q:num(g(r,c.q)),to:fromLondon(toTime(g(r,c.to))),op:num(g(r,c.op)),cl:num(g(r,c.cl)),...base});
+      else if(/funding|adjustment/i.test(a))rows.push({x:'F',s:tnSym(d),...base});
+      else if(m=d.match(/conversion to ([A-Z]{3})-C from ([A-Z]{3})-C @ ([\d.]+)/i))rows.push({x:'C',f:m[2],to:m[1],r:+m[3],...base});
+      else if(m=d.match(/conversion from ([A-Z]{3})-C to ([A-Z]{3})-C @ ([\d.]+)/i))rows.push({x:'C',f:m[1],to:m[2],r:+m[3],...base});
+      else if(/cash (in|out)/i.test(d))rows.push({x:'M',...base});}
+    return{kind:'txn',rows};
+  }
+  if(head.includes('orderid')&&head.includes('status')&&head.includes('type')){
+    const c={s:ix('symbol'),sd:ix('side'),ty:ix('type'),q:ix('qty'),fq:ix('filledqty'),lp:ix('limitprice'),sp:ix('stopprice'),fp:ix('avgfillprice'),st:ix('status'),t:ix('updatetime'),pl:ix('pl'),id:ix('orderid'),tp:ix('takeprofit'),sl:ix('stoploss')};
+    const TY={market:'MKT',limit:'LMT',stop:'STP',stoplimit:'STP',stoploss:'SL',takeprofit:'TP'};
+    const all=body.map(r=>{const ty=TY[K(g(r,c.ty))]||'?',s=K(g(r,c.st));
+      return{s:g(r,c.s).toUpperCase(),sd:/^s/i.test(g(r,c.sd))?'S':'B',ty,q:num(g(r,c.fq))||num(g(r,c.q)),
+        p:s=='filled'?num(g(r,c.fp)):ty=='SL'||ty=='STP'?num(g(r,c.sp)):num(g(r,c.lp)),st:s=='filled'?'F':/cancel/.test(s)?'C':s=='working'?'W':'?',
+        t:toTime(g(r,c.t)),pl:num(g(r,c.pl)),id:g(r,c.id),tp:num(g(r,c.tp)),sl:num(g(r,c.sl))}});
+    const keep=all.filter(f=>f.t&&f.s&&f.p!=null&&(f.st=='F'||f.st=='C'&&(f.ty=='SL'||f.ty=='TP'))).map(({tp,sl,...f})=>f);
+    const pend=head.includes('expiry')?all.filter(f=>f.st=='W'&&(f.ty=='LMT'||f.ty=='STP')).map(f=>({sym:f.s,dir:f.sd=='B'?1:-1,type:f.ty,price:f.p,sl:f.sl,tp:f.tp,qty:f.q,t:f.t})):null;
+    return{kind:'orders',at,fills:keep,pend};
+  }
+  if(head.includes('title')&&head.includes('text'))return{kind:'log'};
+  // Any other broker / own backup: one row = one trade
+  const M={id:['id'],acct:['account'],sym:['instrument','symbol','pair','market','ticker','item','asset','contract'],side:['direction','side','type','action','buysell','longshort'],
+    qty:['size','qty','quantity','lots','volume','units','lotsize'],tIn:['opentime','entrytime','entrydate','opendate','timeopen','opened','openingtime','datetime','date','time'],
+    tOut:['closetime','exittime','exitdate','closedate','timeclose','closed','closingtime'],entry:['entryprice','openprice','priceopen','entry','open','avgentryprice','openingprice'],
+    exit:['exitprice','closeprice','priceclose','exit','close','closingprice','avgexitprice'],sl:['stoploss','sl','stop'],tp:['takeprofit','tp','target'],
+    pnl:['resultmoney','netprofit','netpnl','profit','pnl','pl','profitloss','realizedpnl','result','gain','profitvalue'],r:['resultr','rmultiple','r'],
+    how:['howitended','exitreason','closereason','reason'],setup:['setup','strategy','playbook','tag','tags'],plan:['followedplan'],feel:['feelings','feeling','emotion','emotions'],
+    mist:['mistakes','mistake'],rate:['score','rating'],notes:['notes','note','comment','comments'],lesson:['lesson','lessons']};
+  const c={};for(const k in M)c[k]=ix(...M[k]);
+  if(c.sym<0||(c.pnl<0&&c.r<0&&(c.entry<0||c.exit<0)))return{kind:'unknown'};
+  const fee=head.map((h,i)=>/^(commission|commissions|fee|fees|swap|swaps)$/.test(h)?i:-1).filter(i=>i>=0&&!/net/.test(head[c.pnl]||''));
+  const list=v=>v?v.split(/[|;]/).map(s=>s.trim()).filter(Boolean):[];
+  const HOW={open:'open',mixed:'mixed',target:'target',tp:'target',takeprofit:'target',hittarget:'target',stop:'stop',sl:'stop',stoploss:'stop',hitstop:'stop',hand:'hand',manual:'hand',closedbyhand:'hand'};
+  const trades=body.map(r=>{
+    const v=k=>g(r,c[k]);
+    let pnl=num(v('pnl'));if(pnl!=null)for(const i of fee)pnl+=num(g(r,i))||0;
+    const entry=num(v('entry')),exit=num(v('exit'));
+    let dir=/sell|short|^s$/i.test(v('side'))?-1:/buy|long|^b$/i.test(v('side'))?1:0;
+    if(!dir)dir=pnl&&entry!=null&&exit!=null&&exit!=entry?Math.sign(pnl)*Math.sign(exit-entry):1;
+    const tOut=toTime(v('tOut')),how=HOW[K(v('how'))],open=how=='open'||!tOut&&exit==null&&pnl==null&&num(v('r'))==null;
+    const t={id:v('id')?v('id').replace(/[^\w.~:@+-]/g,'_'):'c'+hash(JSON.stringify(r)),src:'csv',sym:v('sym').toUpperCase(),dir,qty:num(v('qty')),tIn:toTime(v('tIn')),tOut,entry,sl:num(v('sl')),tp:num(v('tp')),exit,
+      exitType:open?'open':how||(v('how')?'other':null),pnl:r2(pnl),pnlSrc:pnl==null?null:'file',r:num(v('r')),open};
+    for(const k of['acct','setup','notes','lesson'])if(v(k))t[k]=v(k);
+    if(v('plan'))t.plan=/^(y|yes|ja|true|1)/i.test(v('plan'))?'yes':/^(n|no|nee|false|0)/i.test(v('plan'))?'no':'';
+    if(v('feel'))t.feel=list(v('feel'));if(v('mist'))t.mist=list(v('mist'));if(num(v('rate')))t.rate=num(v('rate'));
+    return t}).filter(t=>t.sym);
+  return{kind:'trades',trades};
+}
+// Turn broker orders into trades: link each entry to its exit(s), find the first stop/target, work out €.
+function buildTrades(fills,snap={},acct='EUR'){
+  const fl=fills.filter(f=>f.st=='F').sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:a.id.localeCompare(b.id,void 0,{numeric:true}));
+  const brk={};for(const f of fills)if(f.st=='C')(brk[f.s]||=[]).push(f);
+  const isClose=f=>f.ty=='SL'||f.ty=='TP'||f.ty=='MKT'&&!!f.pl;
+  const opens={},out=[];
+  for(const f of fl){
+    const dir=f.sd=='B'?1:-1;
+    if(!isClose(f)){
+      const t={id:'tn'+f.id,src:'tn',sym:f.s,dir,qty:f.q,tIn:f.t,entry:f.p,rem:f.q,ex:[]};
+      // first stop/target: the bracket rows the broker swaps out when the entry fills (same id+1, or within 2 minutes)
+      const near=(brk[f.s]||[]).filter(b=>b.sd!=f.sd&&Math.abs(b.q-f.q)<1e-9&&(parseInt(b.id)==parseInt(f.id)+1||ms(b.t)>=ms(f.t)&&ms(b.t)-ms(f.t)<=120e3))
+        .sort((a,b)=>(parseInt(b.id)==parseInt(f.id)+1)-(parseInt(a.id)==parseInt(f.id)+1)||ms(a.t)-ms(b.t));
+      const sl=near.find(b=>b.ty=='SL'),tp=near.find(b=>b.ty=='TP');
+      t.sl=sl&&(sl.p-f.p)*dir<0?sl.p:null;t.tp=tp&&(tp.p-f.p)*dir>0?tp.p:null;
+      (opens[f.s]||=[]).push(t);out.push(t);
+    }else{
+      const L=opens[f.s]||[],e={q:f.q,p:f.p,t:f.t,pl:f.pl,ty:f.ty,id:f.id};
+      const c=L.find(t=>t.dir==-dir&&Math.abs(t.rem-f.q)<1e-9)||L.find(t=>t.dir==-dir&&t.rem>f.q-1e-9);
+      if(!c){out.push({id:'tnx'+f.id,src:'tn',sym:f.s,dir:-dir,qty:f.q,rem:0,ex:[e],orphan:true});continue}
+      c.ex.push(e);c.rem-=f.q;if(c.rem<1e-9)L.splice(L.indexOf(c),1);
+    }
+  }
+  // € per price-point per lot: learn it from exits where the broker gave the P/L, else contract size × FX
+  const px={};for(const f of fills.filter(f=>f.st=='F').sort((a,b)=>a.t<b.t?-1:1))px[f.s]=f.p; // only real fills: cancelled stop/target prices are far from market
+  for(const p of snap.pos||[])px[p.sym]=px[p.sym]||p.price;
+  const conv=(q,a,deep)=>q==a?1:px[a+q]?1/px[a+q]:px[q+a]?px[q+a]:!deep&&q!='USD'&&a!='USD'?(conv(q,'USD',1)??NaN)*(conv('USD',a,1)??NaN):null;
+  const cal={};for(const t of out)if(t.entry!=null)for(const e of t.ex)if(e.pl&&e.p!=t.entry)(cal[t.sym]||=[]).push(e.pl/((e.p-t.entry)*t.dir*e.q));
+  const kOf=s=>{const c=cal[s];if(c)return c.sort((a,b)=>a-b)[c.length>>1];const z=sizeOf(s),v=conv(quoteOf(s),acct);return z&&v&&isFinite(v)?z*v:null};
+  for(const t of out){
+    const q=t.ex.reduce((a,e)=>a+e.q,0);
+    t.open=t.rem>1e-9;
+    if(t.ex.length){
+      t.exit=+(t.ex.reduce((a,e)=>a+e.q*e.p,0)/q).toPrecision(10);t.tOut=t.open?null:t.ex.at(-1).t;
+      const ty=[...new Set(t.ex.map(e=>e.ty))];t.exitType=t.open?'open':ty.length>1?'mixed':{SL:'stop',TP:'target',MKT:'hand'}[ty[0]];
+      t.xids=t.ex.map(e=>e.id);
+      if(t.ex.every(e=>e.pl!=null)){t.pnl=r2(t.ex.reduce((a,e)=>a+e.pl,0));t.pnlSrc='broker'}
+      else{const k=t.entry!=null?kOf(t.sym):null;t.pnl=k?r2(t.ex.reduce((a,e)=>a+(e.pl??(e.p-t.entry)*t.dir*e.q*k),0)):null;t.pnlSrc=t.pnl==null?null:'est'}
+    }else{t.exitType='open';t.exit=null;t.tOut=null;t.pnl=null;t.pnlSrc=null}
+  }
+  // Open positions file: live P/L and current stop/target; positions opened before the history become trades too
+  const used=new Set();
+  for(const p of snap.pos||[]){
+    const t=out.find(t=>t.open&&!used.has(t)&&t.sym==p.sym&&t.dir==p.dir&&Math.abs(t.entry-p.price)<=1e-6*Math.abs(p.price)+1e-9);
+    const x=t||{id:'tnp'+p.id,src:'tn',sym:p.sym,dir:p.dir,qty:p.qty,tIn:p.t||snap.posAt||null,entry:p.price,open:true,exitType:'open',ex:[]};
+    if(!t)out.push(x);used.add(x);
+    Object.assign(x,{float:p.float,curSl:p.sl,curTp:p.tp});
+    if(x.sl==null&&p.sl!=null&&(p.sl-p.price)*p.dir<0)x.sl=p.sl;
+    if(x.tp==null&&p.tp!=null&&(p.tp-p.price)*p.dir>0)x.tp=p.tp;
+  }
+  // open by the order history, but missing from a newer positions file: it closed after that history was exported. Keep the last stop/target seen for it.
+  for(const t of out)if(t.open&&!used.has(t)){const k=snap.known?.[t.sym+'|'+t.dir+'|'+t.entry];if(k){t.curSl=k.sl;t.curTp=k.tp}if(snap.posAt&&t.tIn&&t.tIn<snap.posAt)t.gone=true}
+  for(const t of out){delete t.rem;delete t.ex;for(const k in t)if(t[k]===undefined)delete t[k]}
+  return out;
+}
+// remember each position's latest stop and target, so a position that closes between exports can still be classed as stop or target
+function remember(known={},pos,at){const k={...known},old=new Date(Date.now()-120*864e5).toISOString().slice(0,10);for(const p of pos){const id=p.sym+'|'+p.dir+'|'+p.price;if(!(k[id]?.at>at))k[id]={sl:p.sl,tp:p.tp,at}}for(const i in k)if(k[i].at<old)delete k[i];return k}
+const txnKey=r=>[r.x,r.id,r.t,r.pl,r.c].join('|');
+// value of 1 unit of currency c in the account currency, from the broker's own conversions nearest in time
+function rateFn(rows,acct){const L={};for(const r of rows)if(r.x==='C'&&r.r){if(r.to===acct)(L[r.f]||=[]).push([ms(r.t),r.r]);else if(r.f===acct)(L[r.to]||=[]).push([ms(r.t),1/r.r])}
+  for(const k in L)L[k].sort((a,b)=>a[0]-b[0]);
+  return(c,t)=>{if(c===acct)return 1;const a=L[c];if(!a)return null;const x=ms(t);let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi)>>1;a[m][0]<x?lo=m+1:hi=m}
+    return lo>0&&Math.abs(a[lo-1][0]-x)<Math.abs(a[lo][0]-x)?a[lo-1][1]:a[lo][1]}}
+// settled trades from the transaction history: one position = same market, side, open time and open price (partial closes are added up)
+function buildTxn(rows,rate){const G=new Map();for(const r of rows)if(r.x==='T'&&r.q){const k=[r.s,Math.sign(r.q),r.to,r.op].join('|');if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
+  return[...G].map(([k,a])=>{a.sort((x,y)=>x.t<y.t?-1:1);const q=a.reduce((s,r)=>s+Math.abs(r.q),0),f=a[0],k2=a.map(r=>rate(r.c,r.t));
+    const pnl=k2.every(x=>x!=null)?r2(a.reduce((s,r,i)=>s+r.pl*k2[i],0)):null;
+    return{id:'tt'+hash(k),src:'tnx',sym:f.s,dir:Math.sign(f.q),qty:+q.toFixed(6),tIn:f.to,tOut:a.at(-1).t,entry:f.op,exit:+(a.reduce((s,r)=>s+Math.abs(r.q)*r.cl,0)/q).toPrecision(10),pnl,pnlSrc:pnl==null?null:'broker',open:false,xt:a.map(r=>[r.t,r.cl])}})}
+// everything together: order history (stops, targets, how it ended) + transaction history (exact € results, funding) + open positions
+function buildAll(fills,txn,snap={},acct='EUR'){
+  const rate=rateFn(txn,acct),at=snap.posAt;
+  const s2={...snap,pos:(snap.pos||[]).map(p=>p.fc&&p.fc!==acct?{...p,float:p.float!=null&&rate(p.fc,at)!=null?r2(p.float*rate(p.fc,at)):null}:p)};
+  const tv=buildTrades(fills,s2,acct),tx=buildTxn(txn,rate),used=new Set(),drop=new Set();
+  const px=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=1e-6*Math.abs(b)+1e-9,tt=(a,b)=>!!a&&!!b&&Math.abs(ms(a)-ms(b))<=120e3;
+  for(const t of tv){
+    const fit=x=>x.sym===t.sym&&x.dir===t.dir&&(t.entry!=null&&t.tIn?px(x.entry,t.entry)&&tt(x.tIn,t.tIn):!!t.tOut&&x.xt.some(([a,b])=>tt(a,t.tOut)&&px(b,t.exit)));
+    const m=tx.find(x=>!used.has(x)&&fit(x));
+    if(!m){if(t.orphan&&tx.some(fit))drop.add(t);continue} // another part of a position that is already joined
+    used.add(m);t.txid=m.id;
+    if(t.orphan){t.entry=m.entry;t.tIn=m.tIn;t.qty=m.qty;t.exit=m.exit;t.tOut=m.tOut;delete t.orphan}
+    if(t.open){t.open=false;delete t.gone;delete t.float;t.exit=m.exit;t.tOut=m.tOut;t.exitType=px(m.exit,t.curSl??t.sl)?'stop':px(m.exit,t.curTp??t.tp)?'target':'hand'}
+    if(m.pnl!=null){t.pnl=m.pnl;t.pnlSrc='broker'}
+  }
+  const all=[...tv.filter(t=>!drop.has(t)),...tx.filter(x=>!used.has(x))];
+  for(const f of txn)if(f.x==='F'&&f.pl){const k=rate(f.c,f.t),c=all.filter(t=>t.sym===f.s&&t.tIn&&t.tIn<=f.t&&(t.open||t.tOut&&f.t<=t.tOut));if(k==null||!c.length)continue;
+    const q=c.reduce((s,t)=>s+(t.qty||1),0);for(const t of c)t.fund=(t.fund||0)+f.pl*k*(t.qty||1)/q}
+  for(const t of all){delete t.xt;if(t.fund!=null)t.fund=r2(t.fund)}
+  return all;
+}
+const BASE=['src','sym','dir','qty','tIn','tOut','entry','sl','tp','exit','exitType','pnl','pnlSrc','r','open','float','curSl','curTp','orphan','xids','gone','fund','txid'];
+const USER=['acct','setup','plan','feel','mist','rate','notes','lesson','shots','ov','del'];
+const hasUser=d=>USER.some(k=>k!='acct'&&(Array.isArray(d[k])?d[k].length:d[k]&&(typeof d[k]!='object'||Object.keys(d[k]).length)));
+// Merge freshly built trades into what is saved. User notes, tags, screenshots and edits are never overwritten.
+function mergeTrades(built,docs,acct,full){
+  const puts=[],dels=[];let added=0,changed=0;const seen=new Set(),ids=new Set(built.map(b=>'t_'+b.id));
+  const own=k=>k.startsWith('t_')&&['tn','tnx'].includes(docs[k]?.src),carry={};
+  if(full)for(const k in docs)if(own(k)&&!ids.has(k)&&hasUser(docs[k])){const o=docs[k],b=built.find(b=>b.sym===o.sym&&b.dir===o.dir&&b.entry!=null&&o.entry!=null&&Math.abs(b.entry-o.entry)<=1e-6*Math.abs(o.entry)+1e-9&&b.tIn&&o.tIn&&Math.abs(ms(b.tIn)-ms(o.tIn))<=120e3);if(b&&!docs['t_'+b.id]&&!carry['t_'+b.id]){carry['t_'+b.id]=k}}
+  for(const b of built){
+    const key='t_'+b.id;seen.add(key);let cur=docs[key];
+    if(!cur&&carry[key]){cur={...docs[carry[key]]};dels.push(carry[key]);seen.add(carry[key])}
+    if(!cur)for(const x of b.xids||[]){const o=docs['t_tnx'+x];if(o&&'t_tnx'+x!=key){cur={...o};delete cur.orphan;dels.push('t_tnx'+x);seen.add('t_tnx'+x)}}
+    const next={...(cur||{}),k:'t'};for(const k of BASE)if(b[k]==null)delete next[k];else next[k]=b[k];
+    for(const k of USER)if(b[k]!=null&&(cur?.[k]==null||b.src=='csv'))next[k]=b[k];
+    if(next.acct==null)next.acct=acct;
+    if(!cur){added++;puts.push([key,next])}
+    else if(JSON.stringify(next)!==JSON.stringify(cur)){changed++;puts.push([key,next])}
+  }
+  if(full)for(const key in docs)if(own(key)&&!seen.has(key)&&!hasUser(docs[key]))dels.push(key);
+  return{puts,dels,added,changed};
+}
+// Same order event = same symbol, side, type, size, price, status, time, P/L and order id. That is what counts as an exact duplicate.
+const fillKey=f=>[f.s,f.sd,f.ty,f.q,f.p,f.st,f.t,f.pl,f.id].join('|');
+//{remember,fillKey,txnKey,buildAll,decodeBytes,fromLondon,parseCSV,readFile,buildTrades,mergeTrades,num,toTime,hash,isoLocal};
+
+
+return { readFile, decodeBytes, buildAll, fillKey, txnKey };
+})();
+</script>
 <script>
 // ponytail: one file, no build step. Nothing personal lives in this public repo:
 // data and art load from the private vault after unlock (or from KOMPAS_DEMO in a private preview).
@@ -258,20 +667,33 @@ let tod = todNow(), cfg = null, art = {};
 const api = (path, raw) => fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, {
   headers: { Authorization: `Bearer ${cfg.key}`, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' }
 });
-async function artUrl(name) {
-  if (DEMO) return DEMO.art[name];
-  if (art[name]) return art[name];
-  const r = await api(`art/${name}.jpg`, true);
-  return r.ok ? (art[name] = URL.createObjectURL(await r.blob())) : null;
+async function artUrl(name, ext = 'jpg') {
+  if (DEMO) return DEMO.art[name] || null;
+  if (name in art) return art[name];
+  const r = await api(`art/${name}.${ext}`, true);
+  return art[name] = r.ok ? URL.createObjectURL(await r.blob()) : null;
 }
+// badge medals and fox poses are optional pictures: without them the app falls back to plain icons and no fox
+const ARTS = {};
+const PICS = [...Array.from({ length: 8 }, (_, i) => `badge-${i + 1}`), 'fox-hang', 'fox-peek', 'fox-sleep', 'fox-leap', 'fox-map', 'fox-peekaboo'];
+const loadPics = () => Promise.all(PICS.map(async n => { ARTS[n] = await artUrl(n, 'png'); }));
 
 // ---- scene + theme follow the time of day ----
+// ponytail: hand-tuned per scene so hero and fox land on the same spot and size; re-tune when a scene is replaced
+const FRAME = { morning: { x: .6 }, afternoon: { x: .97 }, evening: { x: 0, h: .8, sky: 'rgb(38,45,74)' } };
 async function paint() {
   document.documentElement.dataset.theme = tod.theme;
   document.querySelector('meta[name=theme-color]').content = tod.theme === 'avond' ? '#121626' : '#e9eef2';
   const portrait = innerWidth / innerHeight < 0.8;
   const url = await artUrl(`home-${tod.id}-${portrait ? 'phone' : 'desktop'}`);
-  if (url) $('scene').style.backgroundImage = `url("${url}")`;
+  const sc = $('scene'), f = !portrait && FRAME[tod.id];
+  if (url && f?.h) { // shown a bit smaller, anchored to the bottom; the sky above is continued in its own colour
+    const H = Math.max(innerHeight * f.h, innerWidth / 2.349), top = Math.max(0, 1 - H / innerHeight) * 100;
+    sc.style.backgroundImage = `linear-gradient(${f.sky},${f.sky}), linear-gradient(${f.sky},transparent), url("${url}")`;
+    sc.style.backgroundSize = `100% ${top + .5}%, 100% 9%, auto ${H}px`;
+    sc.style.backgroundPosition = `0 0, 0 ${top / (1 - .09 || 1)}%, ${f.x * 100}% 100%`;
+    sc.style.backgroundColor = f.sky;
+  } else if (url) { sc.style.backgroundImage = `url("${url}")`; sc.style.backgroundSize = ''; sc.style.backgroundPosition = f ? `${f.x * 100}% 50%` : ''; sc.style.backgroundColor = ''; }
   $('tod').textContent = tod.name;
 }
 $('tod').onclick = () => { paint.manual = true; tod =TODS[(TODS.indexOf(tod) + 1) % 3]; paint(); };
@@ -286,7 +708,7 @@ function setOpen(open) {
 $('ovHead').onclick = () => setOpen($('overview').dataset.open !== 'true');
 try { if (localStorage.getItem('kompas-ov') === '0') setOpen(false); } catch {}
 
-const eur = n => (n < 0 ? '−€' : n > 0 ? '+€' : '€') + Math.abs(n).toFixed(2);
+const eur = n => (n < 0 ? '−\u2060€' : n > 0 ? '+\u2060€' : '€') + Math.abs(n).toFixed(2);
 const pct = n => Math.round(n * 100) + '%';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtDay = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -315,7 +737,7 @@ function renderOverview(month, now) {
   $('chart').innerHTML = `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     <line x1="0" x2="600" y1="${z}" y2="${z}" stroke="var(--track)" stroke-width="1.5" stroke-dasharray="4 6"/>
     <path d="${d} L${P[P.length - 1][0]},196 L${P[0][0]},196 Z" fill="url(#fade)"/>
-    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>${dots}`;
+    <path class="line" pathLength="1" d="${d}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>${dots}`;
   // this week Mon–Fri
   const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
   $('days').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d, i) => {
@@ -328,93 +750,672 @@ function renderOverview(month, now) {
     <div><div class="k-label">Hardest trade</div><b class="k-loss">${eur(worst.net)}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div>` : '';
 }
 
-// ---- Home ----
-function renderHome(data) {
-  const now = new Date(), ym = now.toISOString().slice(0, 7);
-  const month = data.trades.filter(t => t.tOut.startsWith(ym));
-  const net = sum(month), wins = month.filter(t => t.net > 0), losses = month.filter(t => t.net < 0);
-  const planned = month.filter(t => t.plan).length;
-  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-  const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
-  const week = data.trades.filter(t => new Date(t.tOut) >= mon), wNet = sum(week);
-  const avg = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
-
-  $('brand').textContent = data.settings?.title || 'Kompas';
-  $('monthLabel').textContent = `${now.toLocaleDateString('en-GB', { month: 'long' })} · ${daysLeft} days left`;
-  $('arcTitle').textContent = data.goals?.monthTitle || 'This month';
-  $('arcLine').textContent = data.goals?.monthLine || '';
-  const kpis = [
-    ['Month', eur(net), `${month.length} trades`, net >= 0 ? 'k-gain' : 'k-loss'],
-    ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, ''],
-    ['Plan kept', `${planned}/${month.length}`, planned === month.length ? 'every trade' : 'check the misses', ''],
-    ['This week', eur(wNet), `${week.length} trades`, wNet >= 0 ? 'k-gain' : 'k-loss'],
-    ['Win vs loss', avg(losses) ? (avg(wins) / avg(losses)).toFixed(1) + '×' : '–', `avg ${eur(avg(wins)).slice(1)} vs ${eur(avg(losses)).slice(1)}`, '']
-  ];
-  $('kpis').innerHTML = kpis.map(([k, v, sub, cls]) => `<div class="k-glass kpi"><span class="k-label">${k}</span><b class="${cls}">${v}</b><small>${sub}</small></div>`).join('');
-  renderOverview(month, now);
-  renderInsights(month);
-  DATA = data;
-
-  $('goals').innerHTML = (data.goals?.list || []).map(g => {
-    const p = Math.max(0, Math.min(1, g.progress));
-    return `<div class="goal"><div class="goal-top"><span><b>${esc(g.level)}</b> · ${esc(g.text)}</span><span>${pct(p)}</span></div><div class="k-bar" role="progressbar" aria-valuenow="${Math.round(p * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p * 100}%"></i></div></div>`;
-  }).join('');
-  $('badges').innerHTML = (data.badges || []).map(b =>
-    `<span class="k-badge${b.earned ? '' : ' k-badge--locked'}" title="${esc(b.name)}">${b.earned ? esc(b.icon) : '?'}</span>`).join('');
-  $('trades').innerHTML = [...data.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 5).map(t =>
-    `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)}${t.exit === 'hand' ? ' · closed by hand' : ''}</small></span><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b></div>`).join('');
-}
-
 // ---- layout: B (dashboard left) by default, A (centred) as a setting ----
-try { $('main').dataset.layout = new URLSearchParams(location.search).get('l') || localStorage.getItem('kompas-layout') || 'b'; } catch {}
-
-// ---- insights box (open/closed remembered) ----
+// only a or b exist: an old saved value (like c from the early mock-ups) breaks the grid, so fall back to b
+try { const l = new URLSearchParams(location.search).get('l') || localStorage.getItem('kompas-layout'); $('main').dataset.layout = l === 'a' ? 'a' : 'b'; } catch {}
+// ---- insights box on Home (open/closed remembered) ----
 $('insHead').onclick = () => {
   const o = $('insBox').dataset.open !== 'true'; $('insBox').dataset.open = o; $('insHead').setAttribute('aria-expanded', o);
   try { localStorage.setItem('kompas-ins', o ? '1' : '0'); } catch {}
 };
 try { if (localStorage.getItem('kompas-ins') === '0') $('insHead').click(); } catch {}
-function renderInsights(month) {
-  const out = [], wins = month.filter(t => t.net > 0), losses = month.filter(t => t.net < 0);
-  const avg = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
-  if (losses.length && wins.length) out.push([`${(avg(wins) / avg(losses)).toFixed(1)}×`, `Your average win is ${(avg(wins) / avg(losses)).toFixed(1)} times your average loss. Winners run, losers stay small.`]);
-  const byDay = {}; month.forEach(t => { const k = t.tOut.slice(0, 10); byDay[k] = (byDay[k] || 0) + t.net; });
-  const best = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
-  if (best) out.push([eur(best[1]), `Best day: ${fmtDay(best[0])}.`]);
-  const bySym = {}; month.forEach(t => { bySym[t.sym] = (bySym[t.sym] || 0) + t.net; });
-  const top = Object.entries(bySym).sort((a, b) => b[1] - a[1])[0];
-  if (top) out.push([esc(top[0]), `Your strongest market this month, ${eur(top[1])}.`]);
-  const kept = month.filter(t => t.plan).length;
-  if (month.length) out.push([`${kept}/${month.length}`, kept === month.length ? 'Every trade followed your plan. That is the real win.' : `${month.length - kept} trades broke the plan. Look at those first.`]);
-  $('insList').innerHTML = out.map(([v, t]) => `<div class="ins-item"><b>${v}</b>${t}</div>`).join('');
+
+// ---- motion helpers ----
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-motion');
+$('flies').innerHTML = Array.from({ length: 14 }, () => `<i style="left:${Math.random() * 100}%;top:${55 + Math.random() * 40}%;--d:${7 + Math.random() * 7}s;--w:-${Math.random() * 10}s;--x:${Math.random() * 60 - 30}px;--y:${-20 - Math.random() * 40}px"></i>`).join('');
+function countUp(root) { // numbers in the stat cards count up once, on the first view
+  if (calm()) return;
+  root.querySelectorAll('.kpi b').forEach(b => {
+    const m = b.textContent.match(/-?[\d.]+/); if (!m) return;
+    const end = +m[0], dec = (m[0].split('.')[1] || '').length, tpl = b.textContent, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / 900), e = 1 - (1 - k) ** 3; b.textContent = tpl.replace(m[0], (end * e).toFixed(dec)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function celebrate(el) { // a small burst of stars, used once per new badge or reached goal
+  if (calm() || !el) return;
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement('i'), a = i / 12 * Math.PI * 2;
+    s.className = 'k-spark'; s.textContent = '✦';
+    s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--x:${Math.cos(a) * 46}px;--y:${Math.sin(a) * 46}px`;
+    document.body.append(s); setTimeout(() => s.remove(), 1000);
+  }
+}
+function newlyDone(key, ids) { // which ids are new since this device last looked; remembers them
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(key)); } catch {}
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
+  return seen ? ids.filter(x => !seen.includes(x)) : [];
 }
 
-// ---- drawer: tabs open on the right; full screen hides Home ----
-let DATA = null;
-const TABS = { trades: 'Trades', calendar: 'Calendar', insights: 'Insights', goals: 'Goals' };
-function openTab(tab) {
-  document.querySelectorAll('[data-tab]').forEach(a => a.closest('.k-nav, .tabbar') && (a.getAttribute('data-tab') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  const dr = $('drawer');
-  if (tab === 'home' || !TABS[tab]) { dr.dataset.open = false; dr.setAttribute('aria-hidden', 'true'); document.body.classList.remove('drawer-open', 'drawer-full'); return; }
-  $('drawerTitle').textContent = TABS[tab];
-  $('drawerBody').innerHTML = tab === 'trades' && DATA
-    ? [...DATA.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).map(t => `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)}${t.exit === 'hand' ? ' · closed by hand' : ''}${t.plan ? ' · by plan' : ''}</small></span><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b></div>`).join('')
-    : tab === 'goals' ? $('goals').outerHTML.replace('id="goals"', '') + `<div class="badges">${$('badges').innerHTML}</div>`
-    : `<p class="soon">${TABS[tab]} is built in the next step.</p>`;
-  dr.dataset.open = true; dr.setAttribute('aria-hidden', 'false'); document.body.classList.add('drawer-open');
-  document.body.classList.toggle('drawer-full', dr.dataset.full === 'true');
+// ---- shared helpers ----
+let DATA = null, SHA = null;
+const live = () => DATA.trades.filter(t => !t.deleted);
+const dkey = iso => iso.slice(0, 10);
+const ymd = d => d.toLocaleDateString('sv');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const monOf = d => { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return m; };
+const dayDate = k => new Date(k + 'T12:00');
+const between = (ts, a, b) => ts.filter(t => { const d = new Date(t.tOut); return d >= a && d < b; });
+const winRate = a => a.length ? a.filter(t => t.net > 0).length / a.length : 0;
+const avgAbs = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
+const cls = v => v >= 0 ? 'k-gain' : 'k-loss';
+const groupBy = (a, f) => a.reduce((m, x) => ((m[f(x)] ||= []).push(x), m), {});
+const most = a => { const c = groupBy(a, x => x); return Object.entries(c).sort((x, y) => y[1].length - x[1].length)[0]?.[0]; };
+const period = (level, now = new Date()) => {
+  const y = now.getFullYear(), m = now.getMonth();
+  if (level === 'Week') { const a = monOf(now); return [a, addDays(a, 7)]; }
+  if (level === 'Month') return [new Date(y, m, 1), new Date(y, m + 1, 1)];
+  if (level === 'Quarter') { const q = m - m % 3; return [new Date(y, q, 1), new Date(y, q + 3, 1)]; }
+  if (level === 'Year') return [new Date(y, 0, 1), new Date(y + 1, 0, 1)];
+  return [new Date(2000, 0, 1), new Date(2100, 0, 1)];
+};
+const FEELINGS = ['Calm', 'Confident', 'Patient', 'Impatient', 'Fearful', 'Greedy', 'Bored'];
+const MISTAKES = ['Moved stop', 'Early exit', 'Late entry', 'Revenge trade', 'Too big', 'No setup'];
+const MOODS = ['Calm', 'Focused', 'Tired', 'Stressed', 'Happy'];
+const EXITS = { '': 'Not known', stop: 'Stop loss', target: 'Target', hand: 'By hand' };
+const chip = (attrs, label, on) => `<button type="button" class="k-btn k-btn--chip" ${attrs} aria-pressed="${!!on}">${label}</button>`;
+const row = t => `<button type="button" class="k-trade" data-go="trade" data-arg="${esc(t.id)}"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}${t.shots?.length ? '<span class="k-tag">' + t.shots.length + ' shot' + (t.shots.length > 1 ? 's' : '') + '</span>' : ''}<small>${fmtDay(t.tOut)} · ${t.tOut.slice(11, 16)}${t.exit === 'hand' ? ' · closed by hand' : ''}${t.plan === false ? ' · off plan' : ''}${t.feeling ? ' · ' + esc(t.feeling) : ''}</small></span><b class="${cls(t.net)}">${eur(t.net)}</b></button>`;
+
+// ---- units: € always; % = result / balance before the close; R = result in risk units (needs the first stop)
+const UNITS = { eur: '€', pct: '%', r: 'R' };
+let unit = (() => { try { return localStorage.getItem('kompas-unit') || 'eur'; } catch { return 'eur'; } })();
+const setUnit = u => { unit = u; try { localStorage.setItem('kompas-unit', u); } catch {} };
+const uval = t => unit === 'eur' ? t.net : unit === 'pct' ? t.pct ?? null : t.r ?? null;
+const usum = ts => { const v = ts.map(uval).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+const fmtU = (v, short) => v == null ? '–' : unit === 'eur' ? (short ? (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)) : eur(v)) : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(short ? (unit === 'r' ? 1 : 0) : unit === 'r' ? 2 : 1) + (unit === 'r' ? 'R' : '%');
+const unitChips = () => `<div class="k-chips" style="justify-content:center">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div>`;
+const bindUnits = el => el.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => { setUnit(b.dataset.unit); render(true); });
+
+// ---- saving: preview keeps data on this device; the real app writes journal.json to the vault (SHA-checked) ----
+const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+async function putFile(path, base64, sha, msg) {
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, { method: 'PUT',
+    headers: { Authorization: `Bearer ${cfg.key}`, Accept: 'application/vnd.github+json' },
+    body: JSON.stringify({ message: msg, content: base64, ...(sha ? { sha } : {}) }) });
+  if (r.status === 409 || r.status === 422) throw new Error('Changed on another device. Reload to get the newest version.');
+  if (!r.ok) throw new Error(`Saving failed (GitHub said ${r.status}).`);
+  return (await r.json()).content.sha;
 }
-document.addEventListener('click', e => { const a = e.target.closest('[data-tab]'); if (a) { e.preventDefault(); openTab(a.dataset.tab); } });
+async function saveNow() {
+  try {
+    if (DEMO) localStorage.setItem('kompas-demo-2', JSON.stringify(DATA));
+    else SHA = await putFile('journal.json', b64(new TextEncoder().encode(JSON.stringify(DATA))), SHA, 'Journal update');
+  } catch (e) { toast(e.name === 'QuotaExceededError' ? 'The preview is full. Screenshots are too big to keep here; the real app stores them in your vault.' : e.message); }
+}
+function changed(home = true) { clearTimeout(changed.t); changed.t = setTimeout(saveNow, 600); if (home) renderHome(DATA); }
+
+function toast(msg, undo, fox) {
+  document.querySelector('.k-toast')?.remove();
+  const el = document.createElement('div'); el.className = 'k-toast k-glass k-glass--strong'; el.setAttribute('role', 'status');
+  el.innerHTML = `${fox && ARTS['fox-leap'] ? `<img class="k-toast__fox" src="${ARTS['fox-leap']}" alt="">` : ''}<span>${esc(msg)}</span>${undo ? '<button class="k-btn k-mini" type="button">Undo</button>' : ''}`;
+  if (undo) el.querySelector('button').onclick = () => { undo(); el.remove(); };
+  document.body.append(el); setTimeout(() => el.remove(), 6000);
+}
+
+// ---- goals: progress is worked out from the trades when the goal has a type ----
+const GOAL_TYPES = {
+  result: ['Result in €', '€'], winrate: ['Win rate', '%'], plan: ['Trades by plan', '%'],
+  maxTrades: ['Maximum trades', 'trades'], maxDayLoss: ['Maximum loss per day', '€'],
+  review: ['Weekly reviews done', 'reviews'], manual: ['Own tick-off goal', '']
+};
+function goalState(g) {
+  const [a, b] = period(g.level), ts = between(live(), a, b), T = +g.target || 0;
+  if (g.type === 'result') return [sum(ts) / T, `${eur(sum(ts))} of €${T}`];
+  if (g.type === 'winrate') return [winRate(ts) * 100 / T, `${pct(winRate(ts))} of ${T}%`];
+  if (g.type === 'plan') { const tg = ts.filter(t => t.plan != null), k = tg.filter(t => t.plan).length; return [tg.length ? k / tg.length * 100 / T : 0, `${k}/${tg.length} tagged trades by plan`]; }
+  if (g.type === 'maxTrades') return [ts.length / T, `${ts.length} of max ${T}`, true];
+  if (g.type === 'maxDayLoss') { const w = Math.min(0, ...Object.values(groupBy(ts, t => dkey(t.tOut))).map(sum)); return [-w / T, `worst day ${eur(w)} · limit €${T}`, true]; }
+  if (g.type === 'review') { let n = 0, w = 0; for (let m = monOf(a); m < b && m <= new Date(); m = addDays(m, 7)) { w++; if (reviewed(ymd(m))) n++; } const goal = g.level === 'Week' ? 1 : (T || w); return [n / goal, `${n} of ${goal} done`]; }
+  if (g.type === 'manual') return [g.done ? 1 : 0, g.done ? 'done' : 'not yet'];
+  return [g.progress || 0, ''];
+}
+// reviews start on this date: older trades and weeks still count in every stat, but never show up as 'to review'
+const reviewFrom = () => DATA.settings?.reviewFrom || '2027-01-01';
+const reviewMon = () => ymd(monOf(dayDate(reviewFrom())));
+const reviewed = mon => { const r = DATA.reviews?.[mon]; return !!(r && (r.good || r.bad || r.focus)); };
+
+// ---- badges: earned from the journal itself ----
+// Badges grow in four levels (bronze, silver, gold, legend), so there is always a next step.
+const TIERS = ['Bronze', 'Silver', 'Gold', 'Legend'];
+function badges() { // badges count from the review start (1 Jan 2027), so the collection starts fresh
+  const ts = live().filter(t => t.tOut.slice(0, 10) >= reviewFrom()).sort((a, b) => a.tOut.localeCompare(b.tOut));
+  const months = Object.values(groupBy(ts, t => t.tOut.slice(0, 7))), weeks = Object.values(groupBy(ts, t => ymd(monOf(t.tOut))));
+  let run = 0, best = 0; ts.forEach(t => { run = t.plan === true ? run + 1 : 0; best = Math.max(best, run); });
+  let reviews = 0; for (let m = dayDate(reviewMon()); m <= new Date(); m = addDays(m, 7)) if (reviewed(ymd(m))) reviews++;
+  // reached month/quarter goals are remembered per period, so they keep counting after the period ends
+  const hits = DATA.goalHits ||= {};
+  (DATA.goals?.list || []).forEach(g => { if ((g.level === 'Month' || g.level === 'Quarter') && g.type && goalState(g)[0] >= 1 && !goalState(g)[2]) { const k = g.level + ':' + ymd(period(g.level)[0]); if (!hits[k] && k.split(':')[1] >= reviewFrom()) { hits[k] = 1; changed(false); } } });
+  const nHits = lv => Object.keys(hits).filter(k => k.startsWith(lv) && k.split(':')[1] >= reviewFrom()).length;
+  const years = ts[0] ? Math.floor((Date.now() - dayDate(reviewFrom())) / (365 * 864e5)) : 0;
+  return [
+    ['Weeks fully by plan', '✓', weeks.filter(w => w.length >= 3 && w.every(t => t.plan === true)).length, [1, 4, 12, 26], 'weeks'],
+    ['Trades in a row by plan', '10', best, [10, 25, 50, 100], 'in a row'],
+    ['Green months', '★', months.filter(m => sum(m) > 0).length, [1, 3, 6, 12], 'months'],
+    ['Weekly reviews done', '4', reviews, [4, 12, 26, 52], 'reviews'],
+    ['Month goals reached', '◎', nHits('Month'), [1, 3, 6, 12], 'months'],
+    ['Quarter sagas complete', 'Q', nHits('Quarter'), [1, 2, 4, 8], 'quarters'],
+    ['Calm months, no revenge', '☾', months.filter(m => m.length >= 5 && m.every(t => t.feeling) && !m.some(t => (t.mistakes || []).includes('Revenge trade'))).length, [1, 3, 6, 12], 'months'],
+    ['Years of journaling', '1Y', years, [1, 2, 3, 5], 'years']
+  ].map(([name, icon, n, steps, unit], i) => {
+    const level = steps.filter(x => n >= x).length, next = steps[level];
+    return { name, icon, pic: `badge-${i + 1}`, n, unit, level, next, earned: level > 0,
+      tier: level ? TIERS[level - 1] : '', key: `${name}:${level}`,
+      tip: `${name}${level ? ' · ' + TIERS[level - 1] : ''}: ${n} ${unit}${next ? ` (next level at ${next})` : ' (highest level)'}` };
+  });
+}
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+const badgeEl = b => {
+  const cls = `k-badge${ARTS[b.pic] ? ' k-badge--art' : ''}${b.earned ? ` k-badge--t${b.level}` : ' k-badge--locked'}`;
+  const inner = ARTS[b.pic] ? `<img src="${ARTS[b.pic]}" alt="">` : (b.earned ? esc(b.icon) : '?');
+  return `<span class="${cls}" title="${esc(b.tip)}">${inner}${b.level ? `<i class="k-badge__lv">${ROMAN[b.level]}</i>` : ''}</span>`;
+};
+
+// ---- Home ----
+function renderHome(data) {
+  DATA = data;
+  const now = new Date(), [ma, mb] = period('Month', now);
+  const all = live(), month = between(all, ma, mb);
+  const net = sum(month), wins = month.filter(t => t.net > 0), losses = month.filter(t => t.net < 0);
+  const planned = month.filter(t => t.plan === true).length;
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  const week = between(all, ...period('Week', now)), wNet = sum(week);
+
+  $('brand').textContent = data.settings?.title || 'Kompas';
+  document.title = data.settings?.title || 'Kompas';
+  $('monthLabel').textContent = `${now.toLocaleDateString('en-GB', { month: 'long' })} · ${daysLeft} days left`;
+  $('arcTitle').textContent = data.goals?.monthTitle || 'This month';
+  $('arcLine').textContent = data.goals?.monthLine || '';
+  const kpis = [
+    ['Month', eur(net), `${month.length} trades`, cls(net)],
+    ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, ''],
+    ['Plan kept', `${planned}/${month.length}`, planned === month.length ? 'every trade' : 'check the misses', ''],
+    ['This week', eur(wNet), `${week.length} trades`, cls(wNet)],
+    ['Win vs loss', avgAbs(losses) ? (avgAbs(wins) / avgAbs(losses)).toFixed(1) + '×' : '–', `avg ${eur(avgAbs(wins)).slice(1)} vs ${eur(avgAbs(losses)).slice(1)}`, '']
+  ];
+  $('kpis').innerHTML = kpis.map(([k, v, sub, c]) => `<div class="k-glass kpi"><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('');
+  renderOverview(month, now);
+  $('insList').innerHTML = insightsFor(month, 'this month').slice(0, 4).map(([v, t]) => `<div class="ins-item"><b>${v}</b>${t}</div>`).join('');
+  const GL = data.goals?.list || [], MAXG = 4; // Home shows 4 goals at most, the rest lives in the Goals tab
+  $('goals').innerHTML = GL.slice(0, MAXG).map(g => {
+    const [p, detail, limit] = goalState(g), w = Math.max(0, Math.min(1, p));
+    return `<div class="goal"><div class="goal-top"><span><b>${esc(g.level)}</b> · ${esc(g.text)}</span><span>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</span></div><div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div><small class="goal-sub">${esc(detail || 'Set by hand')}</small></div>`;
+  }).join('') + (GL.length > MAXG ? `<a class="goal-more" href="#" data-tab="goals">+${GL.length - MAXG} more goal${GL.length - MAXG > 1 ? 's' : ''}</a>` : '') + (GL.length ? '' : '<a class="goal-more" href="#" data-tab="goals">Set your first goal</a>');
+  const B = badges(); $('badges').innerHTML = B.map(badgeEl).join('');
+  if (!renderHome.done) { renderHome.done = true; document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 2600); countUp($('kpis')); }
+  const nb = newlyDone('kompas-seen-badges', B.filter(b => b.earned).map(b => b.key));
+  const ng = newlyDone('kompas-seen-goals', (data.goals?.list || []).filter(g => g.type && goalState(g)[0] >= 1 && !goalState(g)[2]).map(g => g.level + ':' + g.text));
+  if (nb.length || ng.length) setTimeout(() => { celebrate(nb.length ? $('badges') : $('goals')); if (!document.querySelector('.k-toast')) toast(nb.length ? (([n, l]) => +l > 1 ? `${n} reached ${TIERS[l - 1]}` : `New badge: ${n}`)(nb[0].split(':')) : `Goal reached: ${ng[0].split(':')[1]}`, null, true); }, 1200);
+  $('trades').innerHTML = [...all].sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 5).map(row).join('');
+  if (stack.length && $('drawer').dataset.open === 'true' && !document.activeElement?.matches('input,textarea')) render(true);
+}
+
+// ---- insights in plain language (Home box and Insights page) ----
+function insightsFor(ts, when) {
+  const out = [], wins = ts.filter(t => t.net > 0), losses = ts.filter(t => t.net < 0);
+  if (!ts.length) return [['–', `No closed trades ${when} yet.`]];
+  if (losses.length && wins.length) { const r = avgAbs(wins) / avgAbs(losses); out.push([`${r.toFixed(1)}×`, r >= 1 ? `Your average win is ${r.toFixed(1)} times your average loss. Winners run, losers stay small.` : `Your average loss is bigger than your average win. Let winners run a little longer.`]); }
+  const byDay = Object.entries(groupBy(ts, t => dkey(t.tOut))).map(([d, a]) => [d, sum(a)]).sort((a, b) => b[1] - a[1]);
+  if (byDay[0]) out.push([eur(byDay[0][1]), `Best day ${when}: ${fmtDay(byDay[0][0] + 'T12:00')}.`]);
+  const bySym = Object.entries(groupBy(ts, t => t.sym)).map(([s, a]) => [s, sum(a), a.length]).sort((a, b) => b[1] - a[1]);
+  if (bySym[0]) out.push([esc(bySym[0][0]), `Your strongest market ${when}, ${eur(bySym[0][1])} over ${bySym[0][2]} trade${bySym[0][2] > 1 ? 's' : ''}.`]);
+  const tagged = ts.filter(t => t.plan != null), kept = tagged.filter(t => t.plan).length;
+  if (tagged.length) out.push([`${kept}/${tagged.length}`, kept === tagged.length ? 'Every trade you tagged followed your plan. That is the real win.' : `${tagged.length - kept} trade${tagged.length - kept > 1 ? 's' : ''} broke the plan, together ${eur(sum(tagged.filter(t => t.plan === false)))}. Look at those first.`]);
+  const worst = bySym[bySym.length - 1];
+  if (bySym.length > 2 && worst[1] < 0) out.push([esc(worst[0]), `Your hardest market ${when}, ${eur(worst[1])}. Worth a closer look.`]);
+  const hand = ts.filter(t => t.exit === 'hand');
+  if (hand.length >= 2) out.push([eur(sum(hand)), `${hand.length} trades closed by hand. Together they made ${eur(sum(hand))}.`]);
+  const feel = ts.filter(t => t.feeling);
+  if (feel.length >= 3) { const g = Object.entries(groupBy(feel, t => t.feeling)).map(([f, a]) => [f, sum(a) / a.length]).sort((a, b) => b[1] - a[1]); out.push([esc(g[0][0]), `You trade best when you feel ${g[0][0].toLowerCase()}: ${eur(g[0][1])} per trade.`]); }
+  return out;
+}
+
+// ---- drawer: every section opens on the right; Home stays visible; full screen hides Home ----
+const TITLES = { trades: 'Trades', calendar: 'Calendar', insights: 'Insights', goals: 'Goals', review: 'Weekly review', settings: 'Settings', add: 'Add trades', more: 'More', day: 'Day', trade: 'Trade' };
+const NAV = ['home', 'trades', 'calendar', 'insights', 'goals'];
+const V = {};
+let stack = [];
+function render(keepScroll) {
+  const [name, arg] = stack[stack.length - 1], body = $('drawerBody'), top = body.scrollTop;
+  const [title, html, after] = V[name](arg);
+  $('drawerTitle').textContent = title; body.innerHTML = html; $('drawerBack').hidden = stack.length < 2;
+  after?.(body); body.scrollTop = keepScroll ? top : 0;
+}
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || document.documentElement.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const sc = $('scene'); sc.style.setProperty('--px', `${(.5 - e.clientX / innerWidth) * 18}px`); sc.style.setProperty('--py', `${(.5 - e.clientY / innerHeight) * 12}px`);
+}, { passive: true });
+function enter() { const b = $('drawerBody'); b.classList.remove('enter'); void b.offsetWidth; b.classList.add('enter'); clearTimeout(enter.t); enter.t = setTimeout(() => b.classList.remove('enter'), 900); }
+function go(name, arg, push) {
+  if (!push) stack = [];
+  stack.push([name, arg]); render(); enter();
+  if (!push) showFox();
+  const dr = $('drawer'); dr.dataset.open = true; dr.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('drawer-open'); document.body.classList.toggle('drawer-full', dr.dataset.full === 'true');
+}
+function showFox() { // the fox is part of the drawer, so he slides in exactly with its edge
+  const pic = ARTS['fox-peekaboo'] || ARTS['fox-peek'];
+  if (pic && !$('foxPeekImg').src) $('foxPeekImg').src = pic;
+  $('foxPeek').classList.toggle('is-in', !!pic);
+}
+function openTab(tab) {
+  document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab], .row-btns [data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (tab === 'home' || !V[tab]) { stack = []; const dr = $('drawer'); dr.dataset.open = false; dr.setAttribute('aria-hidden', 'true'); document.body.classList.remove('drawer-open', 'drawer-full'); return; }
+  go(tab);
+}
+const back = () => { stack.pop(); stack.length ? (render(), enter()) : openTab('home'); };
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-tab]'); if (a) { e.preventDefault(); openTab(a.dataset.tab); return; }
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.arg, $('drawer').dataset.open === 'true'); if (!NAV.includes(g.dataset.go)) document.querySelectorAll('.k-nav [data-tab]').forEach(x => x.removeAttribute('aria-current')); }
+});
+$('drawerBack').onclick = back;
 $('drawerClose').onclick = () => openTab('home');
 $('drawerFull').onclick = () => {
   const f = $('drawer').dataset.full !== 'true'; $('drawer').dataset.full = f; $('drawerFull').setAttribute('aria-pressed', f);
   $('drawerFull').setAttribute('aria-label', f ? 'Exit full screen' : 'Full screen'); document.body.classList.toggle('drawer-full', f);
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') openTab('home'); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('zoom')) { if (document.querySelector('.k-drawer[data-open="true"]')) stack.length > 1 ? back() : openTab('home'); } });
+
+// Trades: grouped by day, search + filters, deleted trades at the bottom
+const tf = { q: '', f: 'all' };
+V.trades = () => {
+  const F = { all: 'All', won: 'Won', lost: 'Lost', off: 'Off plan', todo: 'Needs review', shots: 'With screenshots' };
+  return ['Trades', `<div class="k-tools"><input class="k-input" type="search" placeholder="Search market, feeling, notes…" value="${esc(tf.q)}" data-q aria-label="Search trades">
+    <div class="k-chips">${Object.entries(F).map(([k, v]) => chip(`data-f="${k}"`, v, tf.f === k)).join('')}</div></div><div data-list></div>`, el => {
+    const list = () => {
+      const q = tf.q.toLowerCase();
+      const ok = { all: () => 1, won: t => t.net > 0, lost: t => t.net < 0, off: t => t.plan === false, todo: t => t.tOut >= reviewFrom() && !t.feeling && !t.score && !t.notes, shots: t => t.shots?.length }[tf.f];
+      const ts = live().filter(t => ok(t) && (!q || [t.sym, t.feeling, t.notes, t.lesson, ...(t.mistakes || [])].join(' ').toLowerCase().includes(q))).sort((a, b) => b.tOut.localeCompare(a.tOut));
+      const days = Object.entries(groupBy(ts, t => dkey(t.tOut)));
+      const del = DATA.trades.filter(t => t.deleted);
+      el.querySelector('[data-list]').innerHTML = (days.length ? days.map(([d, a]) => `<div class="k-dayh k-dayh--${sum(a) >= 0 ? 'gain' : 'loss'}"><span>${dayDate(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) })}<small>${a.length} trade${a.length > 1 ? 's' : ''} · ${a.filter(t => t.net > 0).length} won</small></span><b class="${cls(sum(a))}">${eur(sum(a))}</b></div>${a.map(row).join('')}`).join('') : '<p class="k-empty">No trades match.</p>')
+        + (del.length ? `<section class="k-sec" style="margin-top:24px"><div class="k-label">Deleted trades</div>${del.map(t => `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)} · ${eur(t.net)}</small></span><button class="k-btn k-btn--glass k-mini" type="button" data-restore="${esc(t.id)}">Restore</button></div>`).join('')}</section>` : '');
+      el.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => { DATA.trades.find(t => t.id === b.dataset.restore).deleted = false; changed(); list(); });
+    };
+    el.querySelector('[data-q]').oninput = e => { tf.q = e.target.value; list(); };
+    el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { tf.f = b.dataset.f; el.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); list(); });
+    list();
+  }];
+};
+
+// Trade page: review, screenshots (★ = poster pick), details, delete with undo
+const shotCache = {};
+async function shotUrl(src) {
+  if (src.startsWith('data:') || DEMO) return src;
+  if (shotCache[src]) return shotCache[src];
+  const r = await api(src, true); return r.ok ? (shotCache[src] = URL.createObjectURL(await r.blob())) : '';
+}
+async function addShots(t, files) {
+  for (const f of [...files].filter(f => f.type.startsWith('image/'))) {
+    const img = await createImageBitmap(f), k = Math.min(1, 1600 / img.width), c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', .82);
+    let src = url;
+    if (!DEMO) { src = `shots/${t.id.replace(/[^\w-]/g, '_')}-${Date.now()}.jpg`; try { await putFile(src, url.split(',')[1], null, 'Screenshot'); shotCache[src] = url; } catch (e) { toast(e.message); continue; } }
+    (t.shots ||= []).push(src); if (t.star == null) t.star = 0;
+  }
+  changed(false); render(true);
+}
+V.trade = id => {
+  const t = DATA.trades.find(x => x.id === id);
+  if (!t) return ['Trade', '<p class="k-empty">This trade is gone.</p>'];
+  const set = (f, v, on) => chip(`data-set="${f}" data-v="${esc(String(v))}"`, v === true ? 'Yes' : v === false ? 'No' : esc(String(v)), on);
+  const extra = [['Opened', t.tIn?.replace('T', ' ')], ['Entry', t.entry], ['Exit price', t.exitPx], ['First stop', t.sl], ['Target', t.tp], ['R', t.r != null ? (+t.r).toFixed(2) + 'R' : null], ['Funding', t.funding != null ? eur(t.funding) : null], ['Size', t.qty]].filter(x => x[1] != null && x[1] !== '');
+  return ['Trade', `
+    <div class="k-headrow"><div><div class="k-label">${t.dir > 0 ? 'Long' : 'Short'} · ${fmtDay(t.tOut)} · ${t.tOut.slice(11, 16)}</div><div class="k-big">${esc(t.sym)}</div></div><b class="k-big ${cls(t.net)}">${eur(t.net)}</b></div>
+    <section class="k-sec"><h3>Your review</h3>
+      <div class="k-field">Followed your plan?<div class="k-chips">${set('plan', true, t.plan === true)}${set('plan', false, t.plan === false)}</div></div>
+      <div class="k-field">How did you feel?<div class="k-chips">${FEELINGS.map(f => set('feeling', f, t.feeling === f)).join('')}</div></div>
+      <div class="k-field">Mistakes<div class="k-chips">${MISTAKES.map(m => chip(`data-mistake="${esc(m)}"`, esc(m), (t.mistakes || []).includes(m))).join('')}</div></div>
+      <div class="k-field">Execution score<div class="k-chips">${[1, 2, 3, 4, 5].map(n => set('score', n, t.score === n)).join('')}</div></div>
+      <label class="k-field">Notes<textarea class="k-input" data-text="notes" placeholder="What happened in this trade?">${esc(t.notes || '')}</textarea></label>
+      <label class="k-field">Lesson<textarea class="k-input" data-text="lesson" placeholder="One thing to remember">${esc(t.lesson || '')}</textarea></label>
+    </section>
+    <section class="k-sec"><h3>Screenshots</h3>
+      ${t.shots?.length ? `<div class="k-shots">${t.shots.map((s, i) => `<div class="k-shot"><img data-src="${esc(s)}" alt="Screenshot ${i + 1}"><button type="button" class="k-btn k-btn--glass" data-star="${i}" aria-pressed="${t.star === i}" aria-label="Pick as poster picture" title="Poster picture">★</button><button type="button" class="k-btn k-btn--glass" data-unshot="${i}" aria-label="Remove screenshot">×</button></div>`).join('')}</div>` : ''}
+      <div class="k-drop"><label class="k-btn k-btn--glass">Add screenshots<input type="file" accept="image/*" multiple hidden data-file></label>or paste (Ctrl+V) or drop them here.${t.shots?.length > 1 ? ' The ★ picks the poster picture.' : ''}</div>
+    </section>
+    <section class="k-glass k-expand" data-open="false" style="margin:20px 0">
+      <button class="k-expand__head" type="button" aria-expanded="false" data-exp><span><span class="k-label">Details</span><b>Edit this trade</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="k-expand__body k-col">
+        <div class="k-grid2">
+          <label class="k-field">Market<input class="k-input" data-edit="sym" value="${esc(t.sym)}"></label>
+          <label class="k-field">Direction<select class="k-input" data-edit="dir"><option value="1"${t.dir > 0 ? ' selected' : ''}>Long</option><option value="-1"${t.dir < 0 ? ' selected' : ''}>Short</option></select></label>
+          <label class="k-field">Closed<input class="k-input" type="datetime-local" data-edit="tOut" value="${esc(t.tOut.slice(0, 16))}"></label>
+          <label class="k-field">Result (€)<input class="k-input" type="number" step="0.01" data-edit="net" value="${t.net}"></label>
+          <label class="k-field">How it ended<select class="k-input" data-edit="exit">${Object.entries(EXITS).map(([k, v]) => `<option value="${k}"${(t.exit || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        </div>
+        ${extra.length ? `<div class="k-stats">${extra.map(([k, v]) => `<div><span class="k-label">${k}</span><div>${esc(String(v))}</div></div>`).join('')}</div>` : ''}
+      </div>
+    </section>
+    <button type="button" class="k-btn k-btn--glass" data-del style="margin-bottom:12px">Delete trade</button>`, el => {
+    el.querySelectorAll('img[data-src]').forEach(async i => { i.src = await shotUrl(i.dataset.src); i.onclick = () => zoom(i.src); });
+    el.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
+      const f = b.dataset.set, raw = b.dataset.v, v = raw === 'true' ? true : raw === 'false' ? false : f === 'score' ? +raw : raw;
+      t[f] = t[f] === v && f !== 'plan' ? undefined : v; changed(false); render(true);
+    });
+    el.querySelectorAll('[data-mistake]').forEach(b => b.onclick = () => {
+      const m = b.dataset.mistake, a = t.mistakes ||= []; a.includes(m) ? a.splice(a.indexOf(m), 1) : a.push(m); changed(false); render(true);
+    });
+    el.querySelectorAll('[data-text]').forEach(x => x.oninput = () => { t[x.dataset.text] = x.value; changed(false); });
+    el.querySelectorAll('[data-edit]').forEach(x => x.onchange = () => {
+      const f = x.dataset.edit; t[f] = f === 'net' ? +x.value || 0 : f === 'dir' ? +x.value : f === 'exit' ? x.value || null : x.value; changed(false); render(true);
+    });
+    el.querySelector('[data-exp]').onclick = e => { const p = e.currentTarget.parentNode, o = p.dataset.open !== 'true'; p.dataset.open = o; e.currentTarget.setAttribute('aria-expanded', o); };
+    el.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { t.star = +b.dataset.star; changed(false); render(true); });
+    el.querySelectorAll('[data-unshot]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.unshot, [s] = t.shots.splice(i, 1), star = t.star;
+      if (t.star >= t.shots.length) t.star = t.shots.length ? 0 : null; changed(false); render(true);
+      toast('Screenshot removed.', () => { t.shots.splice(i, 0, s); t.star = star; changed(false); render(true); });
+    });
+    el.querySelector('[data-file]').onchange = e => addShots(t, e.target.files);
+    el.ondragover = e => e.preventDefault(); el.ondrop = e => { e.preventDefault(); addShots(t, e.dataTransfer.files); };
+    el.querySelector('[data-del]').onclick = () => {
+      t.deleted = true; changed(); back();
+      toast(`${t.sym} deleted. It stays under Deleted trades.`, () => { t.deleted = false; changed(); });
+    };
+  }];
+};
+document.addEventListener('paste', e => {
+  const top = stack[stack.length - 1]; if (top?.[0] !== 'trade' || !e.clipboardData?.files.length) return;
+  e.preventDefault(); addShots(DATA.trades.find(x => x.id === top[1]), e.clipboardData.files);
+});
+function zoom(src) {
+  const z = document.createElement('div'); z.id = 'zoom'; z.innerHTML = `<img src="${src}" alt="">`; z.onclick = () => z.remove();
+  addEventListener('keydown', function k(e) { if (e.key === 'Escape') { z.remove(); removeEventListener('keydown', k); } });
+  document.body.append(z);
+}
+
+// Calendar: month view; day opens the day page, week column opens the weekly review
+let calYM = null;
+V.calendar = () => {
+  const now = new Date(); calYM ||= ymd(now).slice(0, 7);
+  const [y, m] = calYM.split('-').map(Number), first = new Date(y, m - 1, 1), next = new Date(y, m, 1);
+  const ts = live(), monthTs = between(ts, first, next), today = ymd(now);
+  const tone = v => v == null ? '' : v >= 0 ? ' k-cal__d--gain' : ' k-cal__d--loss';
+  const amt = v => `<b class="${cls(v)}"><span class="f">${fmtU(v)}</span><span class="s">${fmtU(v, true)}</span></b>`;
+  let cells = '';
+  for (let w = monOf(first); w < next; w = addDays(w, 7)) {
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(w, i), k = ymd(d), a = ts.filter(t => t.tOut.startsWith(k)), v = a.length ? usum(a) : null, note = DATA.days?.[k];
+      cells += `<button type="button" class="k-cal__d${d.getMonth() !== m - 1 ? ' k-cal__d--out' : ''}${k === today ? ' k-cal__d--today' : ''}${tone(v)}" data-go="day" data-arg="${k}" aria-label="${fmtDay(k + 'T12:00')}${a.length ? ', ' + fmtU(v) : ''}"><span>${d.getDate()}${note?.mood || note?.notes ? ' ·' : ''}</span>${a.length ? `${v == null ? '<b class="k-muted">–</b>' : amt(v)}<span class="k-muted n">${a.length} trade${a.length > 1 ? 's' : ''}</span>` : ''}</button>`;
+    }
+    const wa = between(ts, w, addDays(w, 7)), wv = wa.length ? usum(wa) : null, wk = ymd(w);
+    cells += `<button type="button" class="k-cal__d k-cal__d--wk" data-go="review" data-arg="${wk}" aria-label="Weekly review, week of ${fmtDay(wk + 'T12:00')}"><span class="k-label">Week${reviewed(wk) ? ' ✎' : ''}</span>${wv != null ? amt(wv) : '<b class="k-muted">–</b>'}</button>`;
+  }
+  const days = Object.values(groupBy(monthTs, t => dkey(t.tOut))).map(sum), mv = usum(monthTs);
+  const pill = (label, val, tone) => `<span class="k-pill${tone ? ' k-pill--' + tone : ''}">${label}<b>${val}</b></span>`;
+  return ['Calendar', `<div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-cal="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div style="text-align:center"><b>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b>
+      <div class="k-pills">${pill('Result', fmtU(mv), mv == null ? '' : mv >= 0 ? 'gain' : 'loss')}${pill('Won', monthTs.length ? pct(winRate(monthTs)) : '–')}${pill('Green days', days.filter(v => v >= 0).length, 'gain')}${pill('Red days', days.filter(v => v < 0).length, 'loss')}${pill('Trades', monthTs.length)}</div></div>
+    <button class="k-btn k-btn--glass icon-btn" type="button" data-cal="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    ${unitChips()}
+    <div class="k-cal" style="margin-top:12px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => `<div class="k-label k-cal__h">${d}</div>`).join('')}${cells}</div>
+    <p class="k-muted" style="font-size:13px">Tap a day for its notes and trades. Tap a week for its review (✎ = written).${unit === 'r' ? ' R needs the first stop of a trade, so days without one show –.' : unit === 'pct' ? ' % is each result against your balance just before it closed, added up per day.' : ''}</p>`, el => {
+    el.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => { const d = new Date(y, m - 1 + +b.dataset.cal, 1); calYM = ymd(d).slice(0, 7); render(); });
+    bindUnits(el);
+  }];
+};
+V.day = k => {
+  const d = (DATA.days ||= {})[k] ||= {}, ts = live().filter(t => t.tOut.startsWith(k));
+  const opened = live().filter(t => t.tIn?.startsWith(k) && !t.tOut.startsWith(k));
+  return [fmtDay(k + 'T12:00'), `
+    <div class="k-headrow"><div><div class="k-label">${ts.length} trade${ts.length === 1 ? '' : 's'} closed</div><div class="k-big">${dayDate(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>${ts.length ? `<b class="k-big ${cls(sum(ts))}">${eur(sum(ts))}</b>` : ''}</div>
+    <section class="k-sec"><div class="k-field">How was your day?<div class="k-chips">${MOODS.map(x => chip(`data-mood="${x}"`, x, d.mood === x)).join('')}</div></div>
+      <label class="k-field">Notes<textarea class="k-input" data-dnote placeholder="News, sleep, what you noticed…">${esc(d.notes || '')}</textarea></label></section>
+    <section class="k-sec"><div class="k-label">Closed this day</div>${ts.length ? ts.map(row).join('') : '<p class="k-empty">No trades closed this day.</p>'}
+      ${opened.length ? `<div class="k-label" style="margin-top:10px">Opened this day</div>${opened.map(row).join('')}` : ''}</section>`, el => {
+    el.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => { d.mood = d.mood === b.dataset.mood ? undefined : b.dataset.mood; changed(false); render(true); });
+    el.querySelector('[data-dnote]').oninput = e => { d.notes = e.target.value; changed(false); };
+  }];
+};
+
+// Weekly review: the week in short + three questions, saved as you type
+let wkF = 'all';
+const revTabs = all => `<div class="k-chips" style="padding-top:12px">${chip('data-rmode="one"', 'Week by week', !all)}${chip('data-rmode="all"', 'All weeks', all)}</div>`;
+const bindRev = el => el.querySelectorAll('[data-rmode]').forEach(b => b.onclick = () => { stack[stack.length - 1][1] = b.dataset.rmode === 'all' ? 'all' : undefined; render(); });
+function weeksList() {
+  const ts = live(), F = { all: 'All', gain: 'Green weeks', loss: 'Red weeks', todo: 'Not reviewed' };
+  const weeks = Object.entries(groupBy(ts, t => ymd(monOf(t.tOut)))).sort((a, b) => b[0].localeCompare(a[0])).map(([k, a]) => ({ k, a, v: usum(a), e: sum(a) }));
+  const shown = weeks.filter(w => wkF === 'all' || (wkF === 'gain' ? w.e >= 0 : wkF === 'loss' ? w.e < 0 : w.k >= reviewMon() && !reviewed(w.k)));
+  const max = Math.max(...shown.map(w => Math.abs(w.v ?? 0))) || 1;
+  const g = weeks.filter(w => w.e >= 0).length;
+  let lastM = '';
+  const rows = shown.map(w => {
+    const a = dayDate(w.k), e = addDays(a, 6), mo = a.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const head = mo !== lastM ? `<div class="k-month"><span class="k-label">${(lastM = mo)}</span></div>` : '';
+    const kept = w.a.filter(t => t.plan === true).length;
+    return head + `<button type="button" class="k-wk k-wk--${w.e >= 0 ? 'gain' : 'loss'}" data-week="${w.k}"><span><b>${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${e.getDate()} ${e.toLocaleDateString('en-GB', { month: 'short' })}</b>${reviewed(w.k) ? ' ✎' : ''}<small>${w.a.length} trade${w.a.length > 1 ? 's' : ''} · ${pct(winRate(w.a))} won${w.a.some(t => t.plan != null) ? ` · ${kept}/${w.a.length} by plan` : ''}</small></span>
+      <div class="k-bar k-bar--${(w.v ?? 0) >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(w.v ?? 0) / max * 100}%"></i></div><b class="${w.v == null ? 'k-muted' : cls(w.v)}">${fmtU(w.v)}</b></button>`;
+  }).join('');
+  return ['Weekly review', `${revTabs(true)}
+    <div class="k-pills" style="justify-content:flex-start;margin:14px 0 4px"><span class="k-pill">Weeks<b>${weeks.length}</b></span><span class="k-pill k-pill--gain">Green<b>${g}</b></span><span class="k-pill k-pill--loss">Red<b>${weeks.length - g}</b></span><span class="k-pill">Reviewed<b>${weeks.filter(w => reviewed(w.k)).length}</b></span><span class="k-pill">To review<b>${weeks.filter(w => w.k >= reviewMon() && w.k < ymd(monOf(new Date())) && !reviewed(w.k)).length}</b></span></div>
+    <div class="k-tools"><div class="k-chips">${Object.entries(F).map(([k, v]) => chip(`data-wf="${k}"`, v, wkF === k)).join('')}</div>${unitChips().replace('justify-content:center', 'justify-content:flex-start')}</div>
+    <div class="k-weeks">${rows || `<p class="k-empty">${wkF === 'todo' ? `Nothing to review. Reviews count from ${dayDate(reviewFrom()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'No weeks match.'}</p>`}</div>`, el => {
+    bindRev(el); bindUnits(el);
+    el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { wkF = b.dataset.wf; render(true); });
+    el.querySelectorAll('[data-week]').forEach(b => b.onclick = () => go('review', b.dataset.week, true));
+  }];
+}
+V.review = mon => {
+  if (mon === 'all') return weeksList();
+  mon ||= ymd(monOf(new Date()));
+  const a = dayDate(mon), ts = between(live(), monOf(a), addDays(monOf(a), 7)).sort((x, y) => x.tOut.localeCompare(y.tOut));
+  const r = (DATA.reviews ||= {})[mon] ||= {}, prev = DATA.reviews[ymd(addDays(a, -7))];
+  const best = ts.reduce((b, t) => !b || t.net > b.net ? t : b, null), worst = ts.reduce((b, t) => !b || t.net < b.net ? t : b, null);
+  const kept = ts.filter(t => t.plan === true).length, feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
+  const end = addDays(a, 6), title = `${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${end.getDate()} ${end.toLocaleDateString('en-GB', { month: 'short' })}`;
+  const Q = [['good', 'What went well?'], ['bad', 'What went wrong, and what did you learn?'], ['focus', 'Your one focus for next week']];
+  return ['Weekly review', `${revTabs(false)}
+    <div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-wk="-7" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div style="text-align:center"><b>${title}</b><div class="k-muted" style="font-size:13px">${reviewed(mon) ? 'Review written ✎' : 'Not reviewed yet'}</div></div>
+      <button class="k-btn k-btn--glass icon-btn" type="button" data-wk="7" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    ${prev?.focus ? `<div class="k-glass" style="padding:14px 18px;margin-bottom:8px"><span class="k-label">Your focus for this week</span><div>${esc(prev.focus)}</div></div>` : ''}
+    <div class="k-stats">
+      <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(sum(ts))}">${eur(sum(ts))}</b><small>${ts.length} trades</small></div>
+      <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' : '–'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">By plan</span><b>${ts.some(t => t.plan != null) ? `${kept}/${ts.length}` : '–'}</b><small>${!ts.some(t => t.plan != null) ? 'not tagged' : kept === ts.length ? 'every trade' : 'check the misses'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">Feeling · mistake</span><b style="font-size:20px">${esc(feel || '–')}</b><small>${esc(mis || 'no mistakes tagged')}</small></div>
+    </div>
+    ${best ? `<div class="bw" style="margin-top:14px"><div><div class="k-label">Best trade</div><b class="k-gain">${eur(best.net)}</b><span>${esc(best.sym)} · ${fmtDay(best.tOut)}</span></div><div><div class="k-label">Hardest trade</div><b class="${cls(worst.net)}">${eur(worst.net)}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div></div>` : ''}
+    <section class="k-sec">${Q.map(([k, q]) => `<label class="k-field">${q}<textarea class="k-input" data-rq="${k}">${esc(r[k] || '')}</textarea></label>`).join('')}<span class="k-muted" style="font-size:12px">Saved as you type.</span></section>
+    <section class="k-sec"><div class="k-label">This week's trades</div>${ts.length ? ts.map(row).join('') : '<p class="k-empty">No trades this week.</p>'}</section>`, el => {
+    bindRev(el);
+    el.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { stack[stack.length - 1][1] = ymd(addDays(a, +b.dataset.wk)); render(); });
+    el.querySelectorAll('[data-rq]').forEach(x => x.oninput = () => { r[x.dataset.rq] = x.value; changed(); });
+  }];
+};
+
+// Insights: findings in plain language plus breakdowns, for a chosen period
+let insP = 'Month';
+V.insights = () => {
+  const P = { Month: 'This month', Quarter: 'This quarter', Year: 'This year', All: 'All time' };
+  const ts = between(live(), ...period(insP)), when = insP === 'All' ? 'of all time' : P[insP].toLowerCase();
+  const hour = t => +t.tOut.slice(11, 13);
+  const groups = [
+    ['Market', t => t.sym], ['Long or short', t => t.dir > 0 ? 'Long' : 'Short'],
+    ['Weekday', t => dayDate(dkey(t.tOut)).toLocaleDateString('en-GB', { weekday: 'long' })],
+    ['Time of day', t => hour(t) < 12 ? 'Morning (before 12)' : hour(t) < 17 ? 'Afternoon (12–17)' : 'Evening (after 17)'],
+    ['How it ended', t => EXITS[t.exit || '']], ['Plan', t => t.plan === false ? 'Off plan' : 'By plan'],
+    ['Feeling', t => t.feeling], ['Mistakes', t => t.mistakes?.length ? t.mistakes : null], ['Score', t => t.score ? t.score + ' / 5' : null]
+  ];
+  const brk = ([name, f]) => {
+    const m = {}; ts.forEach(t => [].concat(f(t) ?? []).forEach(k => (m[k] ||= []).push(t)));
+    const rows = Object.entries(m).map(([k, a]) => [k, a, sum(a)]).sort((a, b) => b[2] - a[2]);
+    if (!rows.length) return `<section class="k-sec"><h3>${name}</h3><p class="k-muted" style="margin:0;font-size:14px">Fills once your trades are tagged.</p></section>`;
+    const max = Math.max(...rows.map(r => Math.abs(r[2]))) || 1;
+    return `<section class="k-sec"><h3>${name}</h3><div class="k-brk">${rows.map(([k, a, v]) => `<span>${esc(k)}<small>${a.length} trade${a.length > 1 ? 's' : ''} · ${pct(winRate(a))} won</small></span><div class="k-bar k-bar--${v >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(v) / max * 100}%"></i></div><b class="${cls(v)}">${eur(v)}</b>`).join('')}</div></section>`;
+  };
+  return ['Insights', `<div class="k-tools"><div class="k-chips">${Object.entries(P).map(([k, v]) => chip(`data-p="${k}"`, v, insP === k)).join('')}</div></div>
+    <section class="k-sec"><h3>What stands out</h3><div class="ins-list">${insightsFor(ts, when).map(([v, t]) => `<div class="ins-item"><b>${v}</b>${t}</div>`).join('')}</div></section>
+    <div class="k-stats" style="padding-top:6px">
+      <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(sum(ts))}">${eur(sum(ts))}</b><small>${ts.length} trades</small></div>
+      <div class="k-glass kpi"><span class="k-label">Win rate</span><b>${ts.length ? pct(winRate(ts)) : '–'}</b><small>${ts.filter(t => t.net > 0).length} won</small></div>
+      <div class="k-glass kpi"><span class="k-label">Profit factor</span><b>${(() => { const l = -sum(ts.filter(t => t.net < 0)); return l ? (sum(ts.filter(t => t.net > 0)) / l).toFixed(2) : '–'; })()}</b><small>won € ÷ lost €</small></div>
+    </div>
+    ${groups.map(brk).join('')}`, el => {
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { insP = b.dataset.p; render(); });
+  }];
+};
+
+// Goals: month story, goals per level (edit, add, delete), badges
+let editGoal = null;
+V.goals = () => {
+  const G = DATA.goals ||= { list: [] }, L = ['Week', 'Month', 'Quarter', 'Year'];
+  const form = (g, i) => `<div class="k-glass" style="padding:16px;display:flex;flex-direction:column;gap:12px" data-form="${i}">
+      <div class="k-grid2"><label class="k-field">Level<select class="k-input" data-g="level">${L.map(l => `<option${g.level === l ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="k-field">Kind of goal<select class="k-input" data-g="type">${Object.entries(GOAL_TYPES).map(([k, [n]]) => `<option value="${k}"${g.type === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="k-field">Target<input class="k-input" type="number" step="any" data-g="target" value="${esc(g.target ?? '')}" placeholder="e.g. 60"></label></div>
+      <label class="k-field">In your words<input class="k-input" data-g="text" value="${esc(g.text || '')}" placeholder="e.g. +€60 this month"></label>
+      <div class="row-btns"><button type="button" class="k-btn k-mini" data-gsave="${i}">Save goal</button><button type="button" class="k-btn k-btn--glass k-mini" data-gcancel>Cancel</button>${i >= 0 ? `<button type="button" class="k-btn k-btn--glass k-mini" data-gdel="${i}">Delete</button>` : ''}</div></div>`;
+  const goal = (g, i) => {
+    if (editGoal === i) return form(g, i);
+    const [p, label, limit] = goalState(g), w = Math.max(0, Math.min(1, p));
+    return `<div class="k-goal"><div class="goal-top"><span><b>${esc(g.text)}</b><small class="k-muted" style="display:block;font-size:12px">${esc(label || 'set by hand')}${limit ? (p > 1 ? ' · over the limit' : ' · within the limit') : ''}</small></span>
+      <span class="row-btns">${g.type === 'manual' ? `<button type="button" class="k-btn k-btn--chip k-mini" data-gtick="${i}" aria-pressed="${!!g.done}">${g.done ? 'Done ✓' : 'Tick off'}</button>` : `<b>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</b>`}<button type="button" class="k-btn k-btn--glass k-mini" data-gedit="${i}">Edit</button></span></div>
+      <div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-label="${esc(g.text)}" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div></div>`;
+  };
+  return ['Goals', `
+    <section class="k-sec"><h3>This month's story</h3>
+      <label class="k-field">Title on Home<input class="k-input" data-story="monthTitle" value="${esc(G.monthTitle || '')}"></label>
+      <label class="k-field">One line under it<input class="k-input" data-story="monthLine" value="${esc(G.monthLine || '')}"></label></section>
+    ${L.map(l => { const gs = G.list.map((g, i) => [g, i]).filter(([g]) => g.level === l); const [a, b] = period(l); return `<section class="k-sec"><h3>${l} <span class="k-muted" style="font:500 13px var(--font-sans)">${a.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(b, -1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></h3>${gs.length ? gs.map(([g, i]) => goal(g, i)).join('') : '<p class="k-muted" style="margin:0;font-size:14px">No goal yet.</p>'}</section>`; }).join('')}
+    ${editGoal === -1 ? form({ level: 'Month', type: 'result' }, -1) : '<button type="button" class="k-btn" data-gadd style="margin:8px 0 4px">+ Add a goal</button>'}
+    <section class="k-sec"><h3>Badges</h3><p class="k-muted" style="margin:-4px 0 14px">Every badge has four levels: bronze, silver, gold and legend.</p><div class="k-badges">${badges().map(b => `<div>${badgeEl(b)}<span>${esc(b.name)}<small class="k-muted" style="display:block">${b.level ? TIERS[b.level - 1] + ' · ' : ''}${b.n} ${b.n === 1 ? b.unit.replace(/s$/, '') : b.unit}${b.next ? ` · next at ${b.next}` : ' · highest level'}</small>${b.next ? `<span class="k-bar k-bar--thin"><i style="width:${Math.min(100, b.n / b.next * 100)}%"></i></span>` : ''}</span></div>`).join('')}</div></section>`, el => {
+    el.querySelectorAll('[data-story]').forEach(x => x.oninput = () => { G[x.dataset.story] = x.value; changed(); });
+    el.querySelectorAll('[data-gedit]').forEach(b => b.onclick = () => { editGoal = +b.dataset.gedit; render(true); });
+    el.querySelector('[data-gadd]')?.addEventListener('click', () => { editGoal = -1; render(true); });
+    el.querySelector('[data-gcancel]')?.addEventListener('click', () => { editGoal = null; render(true); });
+    el.querySelectorAll('[data-gtick]').forEach(b => b.onclick = () => { const g = G.list[+b.dataset.gtick]; g.done = !g.done; changed(); render(true); });
+    el.querySelectorAll('[data-gdel]').forEach(b => b.onclick = () => { const i = +b.dataset.gdel, [g] = G.list.splice(i, 1); editGoal = null; changed(); render(true); toast('Goal deleted.', () => { G.list.splice(i, 0, g); changed(); render(true); }); });
+    el.querySelectorAll('[data-gsave]').forEach(b => b.onclick = () => {
+      const f = b.closest('[data-form]'), v = k => f.querySelector(`[data-g="${k}"]`).value, i = +b.dataset.gsave;
+      const g = { ...(i >= 0 ? G.list[i] : {}), level: v('level'), type: v('type'), target: v('target') === '' ? null : +v('target'), text: v('text').trim() || GOAL_TYPES[v('type')][0] };
+      delete g.progress; i >= 0 ? (G.list[i] = g) : G.list.push(g); editGoal = null; changed(); render(true);
+    });
+  }];
+};
+
+// ---- CSV import: the first journal's engine builds the trades, Kompas keeps your notes ----
+// Raw broker rows live apart from the journal (raw.json in the vault), so a re-import can rebuild trades exactly.
+let RAW = null, RAWSHA = null, LASTIMPORT = null, IMPSUM = '';
+async function loadRaw() {
+  if (RAW) return RAW;
+  if (DEMO) { try { RAW = JSON.parse(localStorage.getItem('kompas-demo-raw')); } catch {} }
+  else { const r = await api('raw.json'); if (r.ok) { const j = await r.json(); RAWSHA = j.sha; RAW = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); } else if (r.status !== 404) throw new Error(`GitHub said ${r.status}.`); }
+  return RAW ||= { fills: [], txn: [], snap: {}, ccy: 'EUR' };
+}
+async function saveRaw() {
+  const txt = JSON.stringify(RAW);
+  if (DEMO) { try { localStorage.setItem('kompas-demo-raw', txt); } catch {} return; }
+  RAWSHA = await putFile('raw.json', b64(new TextEncoder().encode(txt)), RAWSHA, 'Broker rows');
+}
+const V1EXIT = { hand: 'hand', stop: 'stop', target: 'target' };
+function fromBuilt(t, balAt) { // same maths as the first journal: R from entry, stop and exit; % of the balance at closing
+  if (t.open || t.exitType === 'open' || !t.tOut || t.pnl == null) return null;
+  const net = Math.round((t.pnl + (t.fund || 0)) * 100) / 100, b = balAt(t.tOut);
+  const r = t.entry != null && t.sl != null && t.exit != null && t.entry !== t.sl ? Math.round((t.exit - t.entry) * t.dir / Math.abs(t.entry - t.sl) * 100) / 100 : t.r ?? null;
+  const o = { id: t.id, sym: t.sym, dir: t.dir, tIn: t.tIn?.slice(0, 16), tOut: t.tOut.slice(0, 16), net, pct: b > 0 ? Math.round(net / b * 1e4) / 100 : null, r,
+    exit: V1EXIT[t.exitType] || null, entry: t.entry, exitPx: t.exit, sl: t.sl, tp: t.tp, qty: t.qty, funding: t.fund };
+  if (t.plan) o.plan = t.plan === 'yes' ? true : t.plan === 'no' ? false : null;
+  if (t.feel?.length) o.feeling = t.feel[0]; if (t.mist?.length) o.mistakes = t.mist; if (t.notes) o.notes = t.notes; if (t.lesson) o.lesson = t.lesson;
+  for (const k in o) if (o[k] == null) delete o[k];
+  return o;
+}
+const MINE = ['plan', 'feeling', 'lesson', 'notes', 'mistakes', 'shots', 'star', 'deleted', 'sl', 'tp']; // what you wrote yourself always wins
+async function importFiles(files, out) {
+  out.innerHTML = '<p class="k-muted">Reading your files…</p>';
+  const raw = structuredClone(await loadRaw()), lines = [], generic = [];
+  const seenF = new Set(raw.fills.map(V1.fillKey)), seenX = new Set(raw.txn.map(V1.txnKey));
+  let tn = false;
+  for (const f of files) {
+    let p; try { p = V1.readFile(f.name, V1.decodeBytes(new Uint8Array(await f.arrayBuffer()))); } catch (e) { console.warn(e); p = { kind: 'unknown' }; }
+    if (p.kind === 'orders') { let n = 0, d = 0; for (const x of p.fills) { const k = V1.fillKey(x); if (seenF.has(k)) { d++; continue; } seenF.add(k); raw.fills.push(x); n++; } tn = true; lines.push([f.name, `${n} new order rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
+    else if (p.kind === 'txn') { let n = 0, d = 0; for (const x of p.rows) { const k = V1.txnKey(x); if (seenX.has(k)) { d++; continue; } seenX.add(k); raw.txn.push(x); n++; } tn = true; lines.push([f.name, `${n} new rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
+    else if (p.kind === 'positions') { raw.snap = { ...raw.snap, pos: p.pos, posAt: p.at }; raw.ccy ||= p.pos.find(x => x.ccy)?.ccy; tn = true; lines.push([f.name, `${p.pos.length} open positions`]); }
+    else if (p.kind === 'pending' || p.kind === 'account' || p.kind === 'log') lines.push([f.name, 'not needed, skipped']);
+    else if (p.kind === 'trades') { generic.push(...p.trades); lines.push([f.name, `${p.trades.length} trade rows`]); }
+    else lines.push([f.name, "couldn't find trade columns in this file"]);
+  }
+  const ccy = raw.ccy || 'EUR', B = raw.txn.filter(r => r.c === ccy && r.b != null && r.t).sort((a, b) => a.t.localeCompare(b.t) || a.id - b.id), bt = B.map(r => r.t);
+  const balAt = t => { let lo = 0, hi = bt.length; while (lo < hi) { const m = (lo + hi) >> 1; bt[m] < t ? lo = m + 1 : hi = m; } return lo ? B[lo - 1].b : B[0] ? B[0].b - (B[0].pl || 0) : null; };
+  const built = [...(tn ? V1.buildAll(raw.fills, raw.txn, raw.snap, ccy) : []), ...generic].map(t => fromBuilt(t, balAt)).filter(Boolean);
+  const prev = structuredClone(DATA.trades), byId = new Map(DATA.trades.map(t => [t.id, t]));
+  let added = 0, updated = 0;
+  for (const n of built) {
+    const cur = byId.get(n.id);
+    if (!cur) { DATA.trades.push(n); added++; continue; }
+    const keep = Object.fromEntries(MINE.filter(k => cur[k] != null).map(k => [k, cur[k]]));
+    const next = { ...cur, ...n, ...keep };
+    if (keep.sl != null && next.entry != null && next.exitPx != null && next.entry !== keep.sl) next.r = Math.round((next.exitPx - next.entry) * next.dir / Math.abs(next.entry - keep.sl) * 100) / 100;
+    if (JSON.stringify(next) !== JSON.stringify(cur)) { Object.assign(cur, next); updated++; }
+  }
+  const prevRaw = RAW; RAW = raw;
+  try { await saveRaw(); } catch (e) { RAW = prevRaw; DATA.trades = prev; out.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  LASTIMPORT = { prev, prevRaw };
+  changed();
+  IMPSUM = `<div class="k-imp">${lines.map(([f, m]) => `<div><b>${esc(f)}</b><span class="k-muted">${esc(m)}</span></div>`).join('')}<p><b>${added} new trade${added === 1 ? '' : 's'}</b>${updated ? `, ${updated} updated` : ''}. Your own notes stay as they were.</p></div>`; ($('drawerBody').querySelector('[data-imp]') || out).innerHTML = IMPSUM;
+  toast(`${added} new trade${added === 1 ? '' : 's'} added.`, (added || updated) ? async () => { DATA.trades = LASTIMPORT.prev; RAW = LASTIMPORT.prevRaw; LASTIMPORT = null; try { await saveRaw(); } catch {} changed(); render(true); } : null);
+}
+V.add = () => ['Add trades', `
+  <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop your Trade Nation exports here (order history and transaction history). Rows you already have are skipped, and you can undo the last import.</p>
+    <label class="k-drop" data-drop><input type="file" accept=".csv,text/csv,text/plain" multiple hidden><b>Drop CSV files here</b><span class="k-muted">or tap to choose them</span></label>
+    <div data-imp>${IMPSUM}</div></section>
+  <section class="k-sec"><h3>By hand</h3>
+    <div class="k-grid2"><label class="k-field">Market<input class="k-input" data-h="sym" placeholder="EURUSD"></label>
+    <label class="k-field">Direction<select class="k-input" data-h="dir"><option value="1">Long</option><option value="-1">Short</option></select></label>
+    <label class="k-field">Closed<input class="k-input" type="datetime-local" data-h="tOut" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16)}"></label>
+    <label class="k-field">Result (€)<input class="k-input" type="number" step="0.01" data-h="net" placeholder="12.50"></label></div>
+    <button type="button" class="k-btn" data-hadd>Add trade</button></section>`, el => {
+  const dz = el.querySelector('[data-drop]'), inp = dz.querySelector('input'), go = fs => fs?.length && importFiles([...fs], el.querySelector('[data-imp]'));
+  inp.onchange = () => { go(inp.files); inp.value = ''; };
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on');
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); go(e.dataTransfer.files); };
+  el.querySelector('[data-hadd]').onclick = () => {
+    const v = k => el.querySelector(`[data-h="${k}"]`).value.trim();
+    if (!v('sym') || v('net') === '' || !v('tOut')) return toast('Fill in market, closed and result.');
+    const t = { id: `h-${Date.now()}`, sym: v('sym').toUpperCase(), dir: +v('dir'), tOut: v('tOut'), net: +v('net'), plan: true, exit: null, manual: true };
+    DATA.trades.push(t); changed(); go('trade', t.id, true); toast('Trade added. Add your review below.');
+  };
+}];
+
+// Settings: per device (layout, theme, motion) and in the journal (title)
+const local = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} };
+V.settings = () => {
+  const lay = $('main').dataset.layout, th = local('kompas-tod') || 'auto', mo = local('kompas-motion') || 'auto';
+  return ['Settings', `
+    <section class="k-sec"><h3>Your journal</h3><label class="k-field">Title<input class="k-input" data-title value="${esc(DATA.settings?.title || 'Kompas')}"></label>
+      <label class="k-field">Reviews count from<input class="k-input" type="date" data-rfrom value="${reviewFrom()}" style="max-width:240px"><span class="k-muted" style="font-weight:400">Older trades and weeks still count in all your stats, but they never show up as "needs review".</span></label></section>
+    <section class="k-sec"><h3>Look</h3>
+      <div class="k-field">Home layout<div class="k-chips">${chip('data-lay="b"', 'Dashboard left', lay === 'b')}${chip('data-lay="a"', 'Centred', lay === 'a')}</div></div>
+      <div class="k-field">Scene and theme<div class="k-chips">${chip('data-th="auto"', 'Follow the time of day', th === 'auto')}${TODS.map(t => chip(`data-th="${t.id}"`, `Always ${t.name.toLowerCase()}`, th === t.id)).join('')}</div></div>
+      <div class="k-field">Motion<div class="k-chips">${chip('data-mo="auto"', 'Follow my device', mo === 'auto')}${chip('data-mo="off"', 'Off', mo === 'off')}</div></div>
+      <div class="k-field">Units in Calendar and weeks<div class="k-chips">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div><span class="k-muted" style="font-weight:400">% is each result against your balance just before it closed. R needs the first stop, which only some of your trades have.</span></div></section>
+    <section class="k-sec"><h3>Data</h3>
+      <div class="row-btns"><button type="button" class="k-btn k-btn--glass" data-backup${DEMO ? ' disabled title="Works in the real app"' : ''}>Download backup (.json)</button>${DEMO ? '<button type="button" class="k-btn k-btn--glass" data-reset>Reset preview data</button>' : '<button type="button" class="k-btn k-btn--glass" data-forget>Forget key on this device</button>'}</div>
+      <p class="k-muted" style="margin:0;font-size:13px">${DEMO ? 'This is the preview: changes stay on this device only, and the backup button works once the real app is live.' : `Vault: ${esc(cfg.repo)}. Every change is saved there, and two devices can't silently overwrite each other.`} Import and undo-last-import arrive with the CSV engine in step 3.</p></section>`, el => {
+    el.querySelector('[data-rfrom]').onchange = e => { (DATA.settings ||= {}).reviewFrom = e.target.value || undefined; changed(); };
+    el.querySelector('[data-title]').oninput = e => { (DATA.settings ||= {}).title = e.target.value; changed(); };
+    el.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { $('main').dataset.layout = b.dataset.lay; local('kompas-layout', b.dataset.lay); render(true); });
+    el.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { local('kompas-tod', b.dataset.th); applyTod(); render(true); });
+    bindUnits(el);
+    el.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { local('kompas-motion', b.dataset.mo); applyMotion(); render(true); });
+    el.querySelector('[data-backup]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 1)], { type: 'application/json' })); a.download = `kompas-backup-${ymd(new Date())}.json`; a.click(); };
+    el.querySelector('[data-reset]')?.addEventListener('click', () => { localStorage.removeItem('kompas-demo-2'); location.reload(); });
+    el.querySelector('[data-forget]')?.addEventListener('click', () => { localStorage.removeItem('kompas'); location.reload(); });
+  }];
+};
+V.more = () => ['More', `<div style="display:flex;flex-direction:column;gap:10px;padding-top:12px">${[['calendar', 'Calendar'], ['insights', 'Insights'], ['review', 'Weekly review'], ['settings', 'Settings']].map(([k, n]) => `<button type="button" class="k-btn k-btn--glass" data-go="${k}" style="justify-content:flex-start">${n}</button>`).join('')}</div>`];
+
+function applyTod() { const f = local('kompas-tod'); const t = TODS.find(x => x.id === f); paint.manual = !!t; tod = t || todNow(); paint(); }
+function applyMotion() { document.documentElement.classList.toggle('no-motion', local('kompas-motion') === 'off'); }
+applyMotion();
 
 async function openApp(data) {
+  data.trades.forEach((t, i) => { t.id ||= `${t.sym}-${t.tOut}-${i}`; });
+  data.goals ||= { list: [] };
   $('lock').hidden = true; $('app').hidden = false;
-  renderHome(data); await paint();
+  await loadPics(); if (ARTS['fox-sleep']) { document.documentElement.style.setProperty('--fox-sleep', `url("${ARTS['fox-sleep']}")`); document.documentElement.classList.add('has-fox'); } renderHome(data); applyTod();
 }
 
 // ---- lock ----
@@ -423,7 +1424,7 @@ async function unlock(c) {
   const r = await api('journal.json');
   if (r.status === 404) throw new Error('Vault is empty for now.');
   if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'This key does not open the vault.' : `GitHub said ${r.status}.`);
-  const j = await r.json();
+  const j = await r.json(); SHA = j.sha;
   const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), ch => ch.charCodeAt(0))));
   await openApp(data);
 }
@@ -436,12 +1437,20 @@ $('lock').querySelector('form').onsubmit = async e => {
   catch (err) { $('msg').className = 'err'; $('msg').textContent = err.message; }
 };
 
-if (DEMO) openApp(DEMO.data);
-else {
+if (DEMO) {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('kompas-demo-2')); } catch {}
+  if (!saved) { // preview goals get real types so their bars follow the trades
+    saved = structuredClone(DEMO.data);
+    const L = saved.goals.list; L[0] = { ...L[0], type: 'review' }; L[1] = { ...L[1], type: 'result', target: 60 }; L[3] = { ...L[3], type: 'plan', target: 100 };
+    L.forEach(g => g.type && delete g.progress);
+  }
+  openApp(saved);
+} else {
   let saved = null; try { saved = JSON.parse(localStorage.getItem('kompas')); } catch {}
   if (saved) unlock(saved).catch(err => { $('lock').hidden = false; $('msg').className = 'err'; $('msg').textContent = err.message; });
   else $('lock').hidden = false;
 }
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
