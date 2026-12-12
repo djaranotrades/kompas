@@ -26,7 +26,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
 body{touch-action:pan-y pinch-zoom}
-html:has(body.drawer-open),body.drawer-open{overflow:hidden} /* the open drawer scrolls, not the page behind it */
+@media (max-width:760px){html:has(body.drawer-open),body.drawer-open{overflow:hidden}body.drawer-open{position:fixed;left:0;right:0;top:var(--pin,0)}} /* phone: the open page scrolls, never the one behind it (iOS ignores overflow alone) */
 body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit-font-smoothing:antialiased}
 #scene{position:fixed;inset:0;background:#5d6f80 60% 50%/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 40s ease-in-out infinite alternate;translate:var(--px,0) var(--py,0);transition:opacity 1.2s ease,translate 1.2s cubic-bezier(.2,.8,.2,1)}
 @keyframes drift{from{transform:scale(1.05)}to{transform:scale(1.09) translate(-.8%,-.6%)}}
@@ -1072,13 +1072,18 @@ addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || document.documentElement.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const sc = $('scene'); sc.style.setProperty('--px', `${(.5 - e.clientX / innerWidth) * 18}px`); sc.style.setProperty('--py', `${(.5 - e.clientY / innerHeight) * 12}px`);
 }, { passive: true });
+function pin(on) { // keep Home's scroll spot while it is pinned behind an open page
+  const b = document.body;
+  if (on && !b.classList.contains('drawer-open')) { pin.y = scrollY; b.style.setProperty('--pin', `-${pin.y}px`); }
+  if (!on && b.classList.contains('drawer-open')) { b.classList.remove('drawer-open', 'drawer-full'); b.style.removeProperty('--pin'); scrollTo(0, pin.y || 0); }
+}
 function enter() { const b = $('drawerBody'); b.classList.remove('enter'); void b.offsetWidth; b.classList.add('enter'); clearTimeout(enter.t); enter.t = setTimeout(() => b.classList.remove('enter'), 900); }
 function go(name, arg, push) {
   if (!push) stack = [];
   stack.push([name, arg]); render(); enter();
   if (!push) showFox();
   const dr = $('drawer'); dr.dataset.open = true; dr.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('drawer-open'); document.body.classList.toggle('drawer-full', dr.dataset.full === 'true');
+  pin(true); document.body.classList.add('drawer-open'); document.body.classList.toggle('drawer-full', dr.dataset.full === 'true');
 }
 function showFox() { // the fox is part of the drawer, so he slides in exactly with its edge
   const pic = ARTS['fox-peekaboo'] || ARTS['fox-peek'];
@@ -1087,7 +1092,7 @@ function showFox() { // the fox is part of the drawer, so he slides in exactly w
 }
 function openTab(tab) {
   document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab], .row-btns [data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (tab === 'home' || !V[tab]) { stack = []; const dr = $('drawer'); dr.dataset.open = false; dr.setAttribute('aria-hidden', 'true'); document.body.classList.remove('drawer-open', 'drawer-full'); return; }
+  if (tab === 'home' || !V[tab]) { stack = []; const dr = $('drawer'); dr.dataset.open = false; dr.setAttribute('aria-hidden', 'true'); pin(false); return; }
   go(tab);
 }
 const back = () => { stack.pop(); stack.length ? (render(), enter()) : openTab('home'); };
