@@ -337,7 +337,7 @@ html.no-motion #fx{display:none}
     <h1>Kompas</h1>
     <label>Vault<input id="repo" autocomplete="off" required value="djaranotrades/kompas-data"></label>
     <label>Key<input id="key" type="password" autocomplete="off" required placeholder="github_pat_…"></label>
-    <button class="k-btn">Unlock</button>
+    <div class="row-btns"><button class="k-btn">Unlock</button><button type="button" class="k-btn k-btn--glass" id="pasteKey">Paste key</button></div>
     <p id="msg">The key stays on this device. Need one? <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a key on GitHub</a>: only the kompas-data repository, Contents read and write.</p>
   </form>
 </div>
@@ -1510,6 +1510,8 @@ async function unlock(c) {
   const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), ch => ch.charCodeAt(0))));
   await openApp(data);
 }
+// for places without a keyboard, like a desktop wallpaper: copy the key first, then click
+$('pasteKey').onclick = async () => { try { $('key').value = (await navigator.clipboard.readText()).trim(); $('lock').querySelector('form').requestSubmit(); } catch { $('msg').className = 'err'; $('msg').textContent = 'Could not read the clipboard here. Type or paste the key in the box.'; } };
 $('lock').querySelector('form').onsubmit = async e => {
   e.preventDefault();
   const c = { repo: $('repo').value.trim(), key: $('key').value.trim() };
