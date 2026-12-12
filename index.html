@@ -289,6 +289,7 @@ html.no-motion #scene{translate:none}
 .k-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 20px;border:1.5px dashed var(--track);border-radius:var(--radius-md);cursor:pointer;text-align:center;transition:border-color .4s ease,background .4s ease}
 .k-drop:hover,.k-drop.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .k-imp{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.k-imp>div{display:flex;justify-content:space-between;gap:12px}.k-imp p{margin:8px 0 0}
+.k-map{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;font-size:13px}.k-map p{margin:0 0 10px}.k-map .k-btn{margin-top:4px}
 .arc-by{display:block;margin-top:6px;font-size:13px;letter-spacing:.04em;opacity:.75}
 .k-toast{position:fixed;z-index:30;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 20px;font-size:14px;max-width:calc(100vw - 32px)}
 .k-drawer__head h2{flex:1;min-width:0}
@@ -448,7 +449,7 @@ const pad=n=>String(n).padStart(2,'0');
 const isoLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const ms=t=>t?new Date(t).getTime():NaN;
 const r2=x=>x==null||!isFinite(x)?null:Math.round(x*100)/100;
-function num(v){if(v==null)return null;let s=String(v).trim().replace(/[€$£\s%+]/g,'');if(/^-?\d+,\d+$/.test(s))s=s.replace(',','.');else s=s.replace(/,/g,'');const n=parseFloat(s);return s&&isFinite(n)?n:null}
+function num(v){if(v==null)return null;let s=String(v).trim().replace(/[€$£\s%+]/g,'').replace(/^\((.*)\)$/,'-$1');if(/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');if(/^-?\d+,\d+$/.test(s))s=s.replace(',','.');else s=s.replace(/,/g,'');const n=parseFloat(s);return s&&isFinite(n)?n:null}
 function toTime(v){
   if(!v)return null;v=String(v).trim();let m;
   if(/(z|[+-]\d\d:?\d\d)$/i.test(v)&&!isNaN(Date.parse(v)))return isoLocal(new Date(v));
@@ -464,7 +465,7 @@ function decodeBytes(u){return new TextDecoder(u[0]===0xFF&&u[1]===0xFE?'utf-16l
 function hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
 function parseCSV(text){
   text=text.replace(/^﻿/,'');
-  const first=text.slice(0,text.indexOf('\n')>>>0);
+  const first=text.split('\n',20).join('\n'); // ponytail: count over 20 lines, so a broker's title lines don't fool it
   const d=[',',';','\t'].sort((x,y)=>first.split(y).length-first.split(x).length)[0];
   const rows=[];let row=[],f='',q=false;
   for(let i=0;i<text.length;i++){const c=text[i];
@@ -477,9 +478,19 @@ function parseCSV(text){
   return rows;
 }
 // Read one file. Returns {kind, ...}. Kinds: orders, positions, account, log, trades, unknown.
-function readFile(name,text,now=isoLocal(new Date())){
-  const rows=parseCSV(text);if(!rows.length)return{kind:'unknown'};
-  const head=rows[0].map(K),body=rows.slice(1);
+const GM={id:['id','ticket','position','deal','dealid'],acct:['account'],sym:['instrument','symbol','pair','market','ticker','item','asset','contract'],side:['direction','side','type','action','buysell','longshort','openingdirection','bs'],
+    qty:['size','qty','quantity','lots','volume','units','lotsize','closingquantity'],tIn:['opentime','entrytime','entrydate','opendate','timeopen','opened','openingtime','datetime','date','time'],
+    tOut:['closetime','exittime','exitdate','closedate','timeclose','closed','closingtime'],entry:['entryprice','openprice','priceopen','entry','open','avgentryprice','openingprice','price','tradeprice'],
+    exit:['exitprice','closeprice','priceclose','exit','close','closingprice','avgexitprice','closingprice'],sl:['stoploss','sl','stop'],tp:['takeprofit','tp','target'],
+    pnl:['resultmoney','netprofit','netpnl','profit','pnl','pl','profitloss','realizedpnl','realisedpnl','realizedpl','realisedpl','result','gain','profitvalue','net','netamount'],r:['resultr','rmultiple','r'],
+    how:['howitended','exitreason','closereason','reason'],setup:['setup','strategy','playbook','tag','tags'],plan:['followedplan'],feel:['feelings','feeling','emotion','emotions'],
+    mist:['mistakes','mistake'],rate:['score','rating'],notes:['notes','note','comment','comments'],lesson:['lesson','lessons']};
+const GPRE={tIn:['openingtime','opentime','entrytime','opendate'],tOut:['closingtime','closetime','exittime','closedate'],pnl:['net','realized','realised','profit']}; // headers like 'Closing time (UTC+1)' or 'Net EUR'
+const ALIAS=new Set(Object.values(GM).flat());
+function readFile(name,text,now=isoLocal(new Date()),maps={}){
+  let rows=parseCSV(text);if(!rows.length)return{kind:'unknown'};
+  const hits=r=>r.filter(x=>ALIAS.has(K(x))).length;let hr=0;rows.slice(0,30).forEach((r,i)=>{if(hits(r)>hits(rows[hr]))hr=i});rows=rows.slice(hr); // brokers like MetaTrader put title lines above the column names
+  const head=rows[0].map(K);let body=rows.slice(1);
   const st=name.match(/(\d{4}-\d\d-\d\d)T(\d\d)[_:](\d\d)[_:](\d\d)(?:\.\d+)?Z/);
   const at=st?isoLocal(new Date(`${st[1]}T${st[2]}:${st[3]}:${st[4]}Z`)):now;
   const ix=(...n)=>{for(const x of n){const i=head.indexOf(x);if(i>=0)return i}return-1};
@@ -536,15 +547,13 @@ function readFile(name,text,now=isoLocal(new Date())){
   }
   if(head.includes('title')&&head.includes('text'))return{kind:'log'};
   // Any other broker / own backup: one row = one trade
-  const M={id:['id'],acct:['account'],sym:['instrument','symbol','pair','market','ticker','item','asset','contract'],side:['direction','side','type','action','buysell','longshort'],
-    qty:['size','qty','quantity','lots','volume','units','lotsize'],tIn:['opentime','entrytime','entrydate','opendate','timeopen','opened','openingtime','datetime','date','time'],
-    tOut:['closetime','exittime','exitdate','closedate','timeclose','closed','closingtime'],entry:['entryprice','openprice','priceopen','entry','open','avgentryprice','openingprice'],
-    exit:['exitprice','closeprice','priceclose','exit','close','closingprice','avgexitprice'],sl:['stoploss','sl','stop'],tp:['takeprofit','tp','target'],
-    pnl:['resultmoney','netprofit','netpnl','profit','pnl','pl','profitloss','realizedpnl','result','gain','profitvalue'],r:['resultr','rmultiple','r'],
-    how:['howitended','exitreason','closereason','reason'],setup:['setup','strategy','playbook','tag','tags'],plan:['followedplan'],feel:['feelings','feeling','emotion','emotions'],
-    mist:['mistakes','mistake'],rate:['score','rating'],notes:['notes','note','comment','comments'],lesson:['lesson','lessons']};
-  const c={};for(const k in M)c[k]=ix(...M[k]);
-  if(c.sym<0||(c.pnl<0&&c.r<0&&(c.entry<0||c.exit<0)))return{kind:'unknown'};
+  const c={};for(const k in GM)c[k]=ix(...GM[k]);
+  for(const k in GPRE)if(c[k]<0)c[k]=head.findIndex(h=>GPRE[k].some(a=>h.startsWith(a)));
+  if(c.tOut<0&&c.tIn>=0)c.tOut=head.indexOf(head[c.tIn],c.tIn+1); // MetaTrader: second 'Time' / 'Price' column = the close
+  if(c.exit<0&&c.entry>=0)c.exit=head.indexOf(head[c.entry],c.entry+1);
+  const sig=head.join('|'),mine=maps[sig];if(mine)Object.assign(c,mine);
+  const cut=body.findIndex(r=>r.filter(x=>x.trim()).length<2);if(cut>=0)body=body.slice(0,cut); // stop at the next section of a report
+  if(!mine&&(c.sym<0||(c.pnl<0&&c.r<0&&(c.entry<0||c.exit<0))))return{kind:'unknown',cols:rows[0],sig,guess:c};
   const fee=head.map((h,i)=>/^(commission|commissions|fee|fees|swap|swaps)$/.test(h)?i:-1).filter(i=>i>=0&&!/net/.test(head[c.pnl]||''));
   const list=v=>v?v.split(/[|;]/).map(s=>s.trim()).filter(Boolean):[];
   const HOW={open:'open',mixed:'mixed',target:'target',tp:'target',takeprofit:'target',hittarget:'target',stop:'stop',sl:'stop',stoploss:'stop',hitstop:'stop',hand:'hand',manual:'hand',closedbyhand:'hand'};
@@ -552,7 +561,7 @@ function readFile(name,text,now=isoLocal(new Date())){
     const v=k=>g(r,c[k]);
     let pnl=num(v('pnl'));if(pnl!=null)for(const i of fee)pnl+=num(g(r,i))||0;
     const entry=num(v('entry')),exit=num(v('exit'));
-    let dir=/sell|short|^s$/i.test(v('side'))?-1:/buy|long|^b$/i.test(v('side'))?1:0;
+    let dir=/sell|short|verkoop|^[sv]$/i.test(v('side'))?-1:/buy|long|koop|^[bk]$/i.test(v('side'))?1:0;
     if(!dir)dir=pnl&&entry!=null&&exit!=null&&exit!=entry?Math.sign(pnl)*Math.sign(exit-entry):1;
     const tOut=toTime(v('tOut')),how=HOW[K(v('how'))],open=how=='open'||!tOut&&exit==null&&pnl==null&&num(v('r'))==null;
     const t={id:v('id')?v('id').replace(/[^\w.~:@+-]/g,'_'):'c'+hash(JSON.stringify(r)),src:'csv',sym:v('sym').toUpperCase(),dir,qty:num(v('qty')),tIn:toTime(v('tIn')),tOut,entry,sl:num(v('sl')),tp:num(v('tp')),exit,
@@ -1154,7 +1163,7 @@ function showFox() { // the fox is part of the drawer, so he slides in exactly w
 }
 function openTab(tab) {
   document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab], .row-btns [data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (tab === 'home' || !V[tab]) { stack = []; const dr = $('drawer'); dr.dataset.open = false; dr.setAttribute('aria-hidden', 'true'); pin(false); return; }
+  if (tab === 'home' || !V[tab]) { stack = []; const dr = $('drawer'); if (dr.dataset.open !== 'true') scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); dr.dataset.open = false; dr.setAttribute('aria-hidden', 'true'); pin(false); return; }
   go(tab);
 }
 const back = () => { stack.pop(); stack.length ? (render(), enter()) : openTab('home'); };
@@ -1496,18 +1505,19 @@ function fromBuilt(t, balAt) { // same maths as the first journal: R from entry,
 const MINE = ['plan', 'feeling', 'lesson', 'notes', 'mistakes', 'shots', 'star', 'deleted', 'sl', 'tp']; // what you wrote yourself always wins
 async function importFiles(files, out) {
   out.innerHTML = '<p class="k-muted">Reading your files…</p>';
-  const raw = structuredClone(await loadRaw()), lines = [], generic = [];
+  const raw = structuredClone(await loadRaw()), lines = [], generic = [], ask = [];
   const seenF = new Set(raw.fills.map(V1.fillKey)), seenX = new Set(raw.txn.map(V1.txnKey));
   const seenId = new Set(raw.txn.map(r => r.x + r.id)), symC = Object.fromEntries(raw.txn.filter(r => r.x === 'T' && r.b !== null).map(r => [r.s, r.c])); // newer export: same broker reference = same row; settle currency learned from older files
   let tn = false;
   for (const f of files) {
-    let p; try { p = V1.readFile(f.name, V1.decodeBytes(new Uint8Array(await f.arrayBuffer()))); } catch (e) { console.warn(e); p = { kind: 'unknown' }; }
+    let p; try { p = V1.readFile(f.name, V1.decodeBytes(new Uint8Array(await f.arrayBuffer())), undefined, DATA.settings?.csvMaps || {}); } catch (e) { console.warn(e); p = { kind: 'unknown' }; }
     if (p.kind === 'orders') { let n = 0, d = 0; for (const x of p.fills) { const k = V1.fillKey(x); if (seenF.has(k)) { d++; continue; } seenF.add(k); raw.fills.push(x); n++; } tn = true; lines.push([f.name, `${n} new order rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
     else if (p.kind === 'txn') { let n = 0, d = 0; for (const x of p.rows) { if (x.b === null) { if (seenId.has(x.x + x.id)) { d++; continue; } x.c = symC[x.s] || x.c; } const k = V1.txnKey(x); if (seenX.has(k)) { d++; continue; } seenId.add(x.x + x.id); seenX.add(k); raw.txn.push(x); n++; } tn = true; lines.push([f.name, `${n} new rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
     else if (p.kind === 'opens') { raw.opens ||= []; const ok = new Set(raw.opens.map(o => [o.x, o.s, o.dir, o.p, o.t].join('|'))); let n = 0; for (const o of p.opens) { const k = [o.x, o.s, o.dir, o.p, o.t].join('|'); if (ok.has(k)) continue; ok.add(k); raw.opens.push(o); n++; } tn = true; lines.push([f.name, `${n} new openings and stops`]); }
     else if (p.kind === 'positions') { raw.snap = { ...raw.snap, pos: p.pos, posAt: p.at }; raw.ccy ||= p.pos.find(x => x.ccy)?.ccy; tn = true; lines.push([f.name, `${p.pos.length} open positions`]); }
     else if (p.kind === 'pending' || p.kind === 'account' || p.kind === 'log') lines.push([f.name, 'not needed, skipped']);
     else if (p.kind === 'trades') { generic.push(...p.trades); lines.push([f.name, `${p.trades.length} trade rows`]); }
+    else if (p.cols) { ask.push([f, p]); lines.push([f.name, 'pick the columns below']); }
     else lines.push([f.name, "couldn't find trade columns in this file"]);
   }
   const ccy = raw.ccy || 'EUR', B = raw.txn.filter(r => r.c === ccy && r.b != null && r.t).sort((a, b) => a.t.localeCompare(b.t) || a.id - b.id), bt = B.map(r => r.t);
@@ -1533,10 +1543,22 @@ async function importFiles(files, out) {
   LASTIMPORT = { prev, prevRaw };
   changed();
   IMPSUM = `<div class="k-imp">${lines.map(([f, m]) => `<div><b>${esc(f)}</b><span class="k-muted">${esc(m)}</span></div>`).join('')}<p><b>${added} new trade${added === 1 ? '' : 's'}</b>${updated ? `, ${updated} updated` : ''}. Your own notes stay as they were.</p></div>`; ($('drawerBody').querySelector('[data-imp]') || out).innerHTML = IMPSUM;
+  if (ask.length) mapForm(...ask[0], $('drawerBody').querySelector('[data-imp]') || out);
   toast(`${added} new trade${added === 1 ? '' : 's'} added.`, (added || updated) ? async () => { DATA.trades = LASTIMPORT.prev; RAW = LASTIMPORT.prevRaw; LASTIMPORT = null; try { await saveRaw(); } catch {} changed(); render(true); } : null);
 }
+// A file from a broker we don't know yet: he points at the columns once, and the app remembers them for that layout
+const MAPF = [['sym', 'Market'], ['side', 'Direction (buy/sell)'], ['tIn', 'Opened (date/time)'], ['tOut', 'Closed (date/time)'], ['entry', 'Entry price'], ['exit', 'Exit price'], ['pnl', 'Result in money'], ['qty', 'Size'], ['sl', 'Stop loss']];
+function mapForm(f, p, box) {
+  box.insertAdjacentHTML('beforeend', `<div class="k-map"><p><b>${esc(f.name)}</b>: this layout is new to me. Which column is what? I'll remember it for next time.</p><div class="k-grid2">${MAPF.map(([k, l]) => `<label class="k-field">${l}<select class="k-input" data-mk="${k}"><option value="-1">(none)</option>${p.cols.map((c, i) => `<option value="${i}"${i === p.guess[k] ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`).join('')}</div><p class="err" hidden data-maperr>Pick at least the market, a date and the result (or entry and exit price).</p><button type="button" class="k-btn" data-mapgo>Import with these columns</button></div>`);
+  const m = box.lastElementChild;
+  m.querySelector('[data-mapgo]').onclick = () => {
+    const c = Object.fromEntries([...m.querySelectorAll('[data-mk]')].map(s => [s.dataset.mk, +s.value]));
+    if (c.sym < 0 || (c.tIn < 0 && c.tOut < 0) || (c.pnl < 0 && (c.entry < 0 || c.exit < 0))) { m.querySelector('[data-maperr]').hidden = false; return; }
+    DATA.settings.csvMaps = { ...DATA.settings.csvMaps, [p.sig]: c }; changed(); importFiles([f], box);
+  };
+}
 V.add = () => ['Add trades', `
-  <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop your Trade Nation exports here: order history and transaction history, from TradingView or the Trading Platform. Drop both files together. Rows you already have are skipped, and you can undo the last import.</p>
+  <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop trade exports from any broker here. Trade Nation: drop the order history and transaction history together. A layout the app doesn't know yet? You point at the columns once and it remembers. Rows you already have are skipped, and you can undo the last import.</p>
     <label class="k-drop" data-drop><input type="file" accept=".csv,text/csv,text/plain" multiple hidden><b>Drop CSV files here</b><span class="k-muted">or tap to choose them</span></label>
     <div data-imp>${IMPSUM}</div></section>
   <section class="k-sec"><h3>By hand</h3>
