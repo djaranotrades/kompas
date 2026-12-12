@@ -275,6 +275,11 @@ html.no-motion #scene{translate:none}
 .k-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 20px;border:1.5px dashed var(--track);border-radius:var(--radius-md);cursor:pointer;text-align:center;transition:border-color .4s ease,background .4s ease}
 .k-drop:hover,.k-drop.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .k-imp{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.k-imp>div{display:flex;justify-content:space-between;gap:12px}.k-imp p{margin:8px 0 0}
+.arc-by{display:block;margin-top:6px;font-size:13px;letter-spacing:.04em;opacity:.75}
+.saga-q{display:flex;align-items:center;gap:12px;margin:18px 0 6px;font:600 18px/1 var(--font-serif)}.saga-q .k-input{flex:1}
+.saga-w{display:grid;grid-template-columns:96px 1fr 160px;gap:8px;align-items:center;margin:4px 0;font-size:12px}.saga-w .k-input{min-height:36px;font-size:13px}
+.saga-w.is-now span{color:var(--accent);font-weight:600}
+@media (max-width:760px){.saga-w{grid-template-columns:1fr}}
 .k-toast{position:fixed;z-index:30;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 20px;font-size:14px;max-width:calc(100vw - 32px)}
 .k-drawer__head h2{flex:1;min-width:0}
 #drawerBack{margin-right:-4px}
@@ -911,6 +916,79 @@ const badgeEl = b => {
   return `<span class="${cls}" title="${esc(b.tip)}">${inner}${b.level ? `<i class="k-badge__lv">${ROMAN[b.level]}</i>` : ''}</span>`;
 };
 
+// ---- The saga: a title per quarter and a forward-looking quote per week. Defaults for the whole year; your own text always wins. ----
+const SAGA = [
+  'The Way of Still Water',      // Q1: Tao. Calm, clear, patient: let the mud settle
+  'The Rising Sun',              // Q2: Amaterasu steps out of the cave. Show up, every day
+  'The Storm and the Sword',     // Q3: Susanoo finds the Kusanagi blade inside the storm. Mastery under pressure
+  'The Thousand Cranes'          // Q4: Senbazuru. A thousand patient folds become a wish come true
+];
+const QUOTES = [
+  // Q1 · The Way of Still Water
+  ['A journey of a thousand miles begins beneath your feet.', 'Tao Te Ching, 64'],
+  ['Do you have the patience to wait until your mud settles and the water is clear?', 'Tao Te Ching, 15'],
+  ['Begin the difficult while it is easy. Do the great while it is small.', 'Tao Te Ching, 63'],
+  ['Even dust, piled up, becomes a mountain.', 'Japanese proverb'],
+  ['Mastering others is strength. Mastering yourself is true power.', 'Tao Te Ching, 33'],
+  ['Nothing is softer than water, yet nothing is better at wearing down the hard and strong.', 'Tao Te Ching, 78'],
+  ['Sit on a stone for three years and even the stone grows warm.', 'Japanese proverb'],
+  ['He who stands on tiptoe does not stand firm.', 'Tao Te Ching, 24'],
+  ['Empty your mind. Be formless, shapeless, like water.', 'Bruce Lee'],
+  ['The trade you skip today is the account you keep tomorrow.', 'Kompas'],
+  ['Do your work, then step back. That is the way to serenity.', 'Tao Te Ching, 9'],
+  ['We suffer more often in imagination than in reality.', 'Seneca'],
+  ['A calm mind is the sharpest edge you will ever own.', 'Kompas'],
+  // Q2 · The Rising Sun
+  ['First say to yourself what you would be, then do what you have to do.', 'Epictetus'],
+  ['Fall seven times, stand up eight.', 'Japanese proverb'],
+  ['Beginning is easy. Continuing is hard.', 'Japanese proverb'],
+  ['The sun does not ask permission to rise. Neither does your discipline.', 'Kompas'],
+  ['It does not matter how slowly you go, as long as you do not stop.', 'Confucius'],
+  ['Vision without action is a daydream. Action without vision is a nightmare.', 'Japanese proverb'],
+  ['Do nothing which is of no use.', 'Miyamoto Musashi'],
+  ['The future is built on boring days done well.', 'Kompas'],
+  ['Chase two rabbits and you will catch neither.', 'Proverb'],
+  ['In the beginner’s mind there are many possibilities. In the expert’s, few.', 'Shunryu Suzuki'],
+  ['Before enlightenment, chop wood, carry water. After enlightenment, chop wood, carry water.', 'Zen saying'],
+  ['Show up like the sunrise: quietly, on time, every day.', 'Kompas'],
+  ['The man who moves a mountain begins by carrying away small stones.', 'Proverb'],
+  // Q3 · The Storm and the Sword
+  ['What stands in the way becomes the way.', 'Marcus Aurelius'],
+  ['After victory, tighten the cords of your helmet.', 'Japanese proverb'],
+  ['Even monkeys fall from trees.', 'Japanese proverb'],
+  ['Perceive that which cannot be seen with the eye.', 'Miyamoto Musashi'],
+  ['The bamboo that bends is stronger than the oak that resists.', 'Japanese proverb'],
+  ['The storm is not your enemy. Your reaction to it is.', 'Kompas'],
+  ['The hard and stiff will be broken. The soft and supple will prevail.', 'Tao Te Ching, 76'],
+  ['You have power over your mind, not over outside events. Realise this and you will find strength.', 'Marcus Aurelius'],
+  ['A loss taken cleanly is a lesson. A loss defended is a habit.', 'Kompas'],
+  ['The frog in the well knows nothing of the great ocean.', 'Japanese proverb'],
+  ['Waste no more time arguing what a good man should be. Be one.', 'Marcus Aurelius'],
+  ['Luck is what happens when preparation meets opportunity.', 'Seneca'],
+  ['Forge the blade in calm. Draw it only when the market asks.', 'Kompas'],
+  // Q4 · The Thousand Cranes
+  ['One crane at a time. A thousand folds become a wish.', 'Kompas'],
+  ['When you realise nothing is lacking, the whole world belongs to you.', 'Tao Te Ching, 44'],
+  ['One kind word can warm three winter months.', 'Japanese proverb'],
+  ['The best time to plant a tree was twenty years ago. The second best time is now.', 'Proverb'],
+  ['Knowing others is intelligence. Knowing yourself is true wisdom.', 'Tao Te Ching, 33'],
+  ['Small risk, long life, big future.', 'Kompas'],
+  ['Hurry and the fold tears. Patience and the crane flies.', 'Kompas'],
+  ['Well begun is half done.', 'Aristotle'],
+  ['Freedom is not found in the next trade. It is built in the next thousand.', 'Kompas'],
+  ['Tap the stone bridge before you cross it.', 'Japanese proverb'],
+  ['Count your folds, not your wishes.', 'Kompas'],
+  ['The end of one saga is the first page of the next.', 'Kompas'],
+  ['Stay connected to yourself. Build with fire.', 'Kompas']
+];
+const isoWeek = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return [t.getUTCFullYear(), Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)]; };
+const qOf = d => Math.floor(d.getMonth() / 3) + 1;
+function sagaNow(d = new Date()) { // your text wins; otherwise the default for this quarter and week
+  const S = DATA.saga || {}, q = qOf(d), [, wk] = isoWeek(d), wKey = ymd(monOf(d));
+  const own = S.w?.[wKey], def = QUOTES[Math.min(wk, 52) - 1];
+  return { q, wk, title: S.q?.[`${d.getFullYear()}-Q${q}`] || SAGA[q - 1], quote: own?.text ? [own.text, own.by || ''] : def };
+}
+
 // ---- Home ----
 function renderHome(data) {
   DATA = data;
@@ -923,9 +1001,10 @@ function renderHome(data) {
 
   $('brand').textContent = data.settings?.title || 'Kompas';
   document.title = data.settings?.title || 'Kompas';
-  $('monthLabel').textContent = `${now.toLocaleDateString('en-GB', { month: 'long' })} · ${daysLeft} days left`;
-  $('arcTitle').textContent = data.goals?.monthTitle || 'This month';
-  $('arcLine').textContent = data.goals?.monthLine || '';
+  const sg = sagaNow(now);
+  $('monthLabel').textContent = `Q${sg.q} · Week ${sg.wk} · ${now.toLocaleDateString('en-GB', { month: 'long' })}, ${daysLeft} days left`;
+  $('arcTitle').textContent = sg.title;
+  $('arcLine').innerHTML = `“${esc(sg.quote[0])}”${sg.quote[1] ? `<span class="arc-by">${esc(sg.quote[1])}</span>` : ''}`;
   const kpis = [
     ['Month', eur(net), `${month.length} trades`, cls(net)],
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, ''],
@@ -1260,6 +1339,25 @@ V.insights = () => {
 
 // Goals: month story, goals per level (edit, add, delete), badges
 let editGoal = null;
+function sagaEditor() {
+  const now = new Date(), y = now.getFullYear() + (now.getMonth() === 11 ? 1 : 0), sg = sagaNow(now), // in December you plan the next year S = DATA.saga || {}, wKey = ymd(monOf(now)), own = S.w?.[wKey] || {};
+  let mon = monOf(new Date(y, 0, 4)); const weeks = []; // ISO week 1 holds 4 January
+  for (let i = 0; i < 52; i++, mon = addDays(mon, 7)) weeks.push(new Date(mon));
+  const wrow = d => { const k = ymd(d), o = S.w?.[k] || {}, [, n] = isoWeek(d), def = QUOTES[n - 1];
+    return `<div class="saga-w${k === wKey ? ' is-now' : ''}"><span class="k-muted">W${n} · ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><input class="k-input" data-sw="${k}" data-f="text" value="${esc(o.text || '')}" placeholder="${esc(def[0])}"><input class="k-input" data-sw="${k}" data-f="by" value="${esc(o.by || '')}" placeholder="${esc(def[1])}"></div>`; };
+  return `<section class="k-sec"><h3>Your saga</h3><p class="k-muted" style="margin:-4px 0 12px">A new title every quarter, a new quote every week. Leave a box empty to keep the one that is ready for you.</p>
+    <label class="k-field">Q${sg.q} title<input class="k-input" data-sq="${now.getFullYear()}-Q${sg.q}" value="${esc(S.q?.[`${now.getFullYear()}-Q${sg.q}`] || '')}" placeholder="${esc(SAGA[sg.q - 1])}"></label>
+    <div class="k-grid2"><label class="k-field">This week's quote<input class="k-input" data-sw="${wKey}" data-f="text" value="${esc(own.text || '')}" placeholder="${esc(sg.quote[0])}"></label>
+    <label class="k-field">By<input class="k-input" data-sw="${wKey}" data-f="by" value="${esc(own.by || '')}" placeholder="${esc(sg.quote[1])}"></label></div>
+    <section class="k-glass k-expand" data-open="false" style="margin:8px 0 0"><button class="k-expand__head" type="button" data-sagaall><span><span class="k-label">${y}</span><b>The whole year</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="k-expand__body k-col">${[1, 2, 3, 4].map(q => `<h4 class="saga-q">Q${q}<input class="k-input" data-sq="${y}-Q${q}" value="${esc(S.q?.[`${y}-Q${q}`] || '')}" placeholder="${esc(SAGA[q - 1])}"></h4>${weeks.filter(d => qOf(addDays(d, 3)) === q).map(wrow).join('')}`).join('')}</div></section></section>`;
+}
+function bindSaga(el) {
+  const S = () => DATA.saga ||= { q: {}, w: {} };
+  el.querySelectorAll('[data-sq]').forEach(x => x.oninput = () => { const q = S().q ||= {}; x.value.trim() ? q[x.dataset.sq] = x.value.trim() : delete q[x.dataset.sq]; changed(); });
+  el.querySelectorAll('[data-sw]').forEach(x => x.oninput = () => { const w = S().w ||= {}, o = w[x.dataset.sw] ||= {}; o[x.dataset.f] = x.value.trim(); if (!o.text && !o.by) delete w[x.dataset.sw]; changed(); });
+  el.querySelector('[data-sagaall]').onclick = e => { const box = e.currentTarget.parentElement; box.dataset.open = box.dataset.open !== 'true'; };
+}
 V.goals = () => {
   const G = DATA.goals ||= { list: [] }, L = ['Week', 'Month', 'Quarter', 'Year'];
   const form = (g, i) => `<div class="k-glass" style="padding:16px;display:flex;flex-direction:column;gap:12px" data-form="${i}">
@@ -1276,13 +1374,11 @@ V.goals = () => {
       <div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-label="${esc(g.text)}" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div></div>`;
   };
   return ['Goals', `
-    <section class="k-sec"><h3>This month's story</h3>
-      <label class="k-field">Title on Home<input class="k-input" data-story="monthTitle" value="${esc(G.monthTitle || '')}"></label>
-      <label class="k-field">One line under it<input class="k-input" data-story="monthLine" value="${esc(G.monthLine || '')}"></label></section>
+    ${sagaEditor()}
     ${L.map(l => { const gs = G.list.map((g, i) => [g, i]).filter(([g]) => g.level === l); const [a, b] = period(l); return `<section class="k-sec"><h3>${l} <span class="k-muted" style="font:500 13px var(--font-sans)">${a.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(b, -1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></h3>${gs.length ? gs.map(([g, i]) => goal(g, i)).join('') : '<p class="k-muted" style="margin:0;font-size:14px">No goal yet.</p>'}</section>`; }).join('')}
     ${editGoal === -1 ? form({ level: 'Month', type: 'result' }, -1) : '<button type="button" class="k-btn" data-gadd style="margin:8px 0 4px">+ Add a goal</button>'}
     <section class="k-sec"><h3>Badges</h3><p class="k-muted" style="margin:-4px 0 14px">Every badge has four levels: bronze, silver, gold and legend.</p><div class="k-badges">${badges().map(b => `<div>${badgeEl(b)}<span>${esc(b.name)}<small class="k-muted" style="display:block">${b.level ? TIERS[b.level - 1] + ' · ' : ''}${b.n} ${b.n === 1 ? b.unit.replace(/s$/, '') : b.unit}${b.next ? ` · next at ${b.next}` : ' · highest level'}</small>${b.next ? `<span class="k-bar k-bar--thin"><i style="width:${Math.min(100, b.n / b.next * 100)}%"></i></span>` : ''}</span></div>`).join('')}</div></section>`, el => {
-    el.querySelectorAll('[data-story]').forEach(x => x.oninput = () => { G[x.dataset.story] = x.value; changed(); });
+    bindSaga(el);
     el.querySelectorAll('[data-gedit]').forEach(b => b.onclick = () => { editGoal = +b.dataset.gedit; render(true); });
     el.querySelector('[data-gadd]')?.addEventListener('click', () => { editGoal = -1; render(true); });
     el.querySelector('[data-gcancel]')?.addEventListener('click', () => { editGoal = null; render(true); });
