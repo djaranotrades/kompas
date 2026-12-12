@@ -1340,7 +1340,7 @@ V.insights = () => {
 // Goals: month story, goals per level (edit, add, delete), badges
 let editGoal = null;
 function sagaEditor() {
-  const now = new Date(), y = now.getFullYear() + (now.getMonth() === 11 ? 1 : 0), sg = sagaNow(now), // in December you plan the next year S = DATA.saga || {}, wKey = ymd(monOf(now)), own = S.w?.[wKey] || {};
+  const now = new Date(), y = now.getFullYear() + (now.getMonth() === 11 ? 1 : 0), sg = sagaNow(now), S = DATA.saga || {}, wKey = ymd(monOf(now)), own = S.w?.[wKey] || {}; // in December the year list plans the next year
   let mon = monOf(new Date(y, 0, 4)); const weeks = []; // ISO week 1 holds 4 January
   for (let i = 0; i < 52; i++, mon = addDays(mon, 7)) weeks.push(new Date(mon));
   const wrow = d => { const k = ymd(d), o = S.w?.[k] || {}, [, n] = isoWeek(d), def = QUOTES[n - 1];
