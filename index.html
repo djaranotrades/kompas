@@ -696,8 +696,17 @@ async function paint() {
     sc.style.backgroundSize = `100% ${top + .5}%, 100% 9%, auto ${H}px`;
     sc.style.backgroundPosition = `0 0, 0 ${top / (1 - .09 || 1)}%, ${f.x * 100}% 100%`;
     sc.style.backgroundColor = f.sky;
-  } else if (url) { sc.style.backgroundImage = `url("${url}")`; sc.style.backgroundSize = ''; sc.style.backgroundPosition = f ? `${f.x * 100}% 50%` : ''; sc.style.backgroundColor = ''; }
+  } else if (url) { sc.style.backgroundImage = `url("${url}")`; sc.style.backgroundSize = ''; sc.style.backgroundPosition = f ? `${f.x * 100}% 50%` : ''; sc.style.backgroundColor = ''; if (portrait) topTint(url); }
   $('tod').textContent = tod.name;
+}
+// iPhone paints the strip behind the clock with the colour at the top of the page: give it the scene's own sky
+function topTint(url) {
+  const im = new Image(); im.onload = () => { try {
+    const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d');
+    g.drawImage(im, im.naturalWidth * .3, 0, im.naturalWidth * .4, im.naturalHeight * .02, 0, 0, 1, 1);
+    const [r, gg, b] = g.getImageData(0, 0, 1, 1).data, col = `rgb(${r},${gg},${b})`;
+    $('scene').style.backgroundColor = col; document.body.style.background = col; document.querySelector('meta[name=theme-color]').content = col;
+  } catch {} }; im.src = url;
 }
 $('tod').onclick = () => { paint.manual = true; tod =TODS[(TODS.indexOf(tod) + 1) % 3]; paint(); };
 addEventListener('resize', () => { clearTimeout(paint.t); paint.t = setTimeout(paint, 300); });
