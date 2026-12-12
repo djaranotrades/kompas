@@ -11,15 +11,15 @@
 <style>
 /* Tokens: mirror of the Kompas design system (tokens.json). Theme follows the time of day. */
 :root{--font-serif:"Cormorant Garamond",Georgia,serif;--font-sans:Inter,system-ui,sans-serif;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--radius-sm:10px;--radius-md:16px;--radius-lg:24px;--radius-pill:999px;--glass-blur:18px}
-[data-theme="ochtend"]{--glass:rgba(255,255,255,.62);--glass-strong:rgba(255,255,255,.84);--glass-border:rgba(255,255,255,.72);--ink:#1f2a33;--ink-muted:#4e5b66;--accent:#22303c;--accent-ink:#fff;--highlight:#c47a1e;--gain:#17664b;--loss:#b4462f;--track:rgba(31,42,51,.12);--focus:#22303c;--shadow-glass:0 8px 30px rgba(30,40,50,.14)}
-[data-theme="zand"]{--glass:rgba(250,243,230,.66);--glass-strong:rgba(252,247,238,.88);--glass-border:rgba(255,250,240,.78);--ink:#2b2118;--ink-muted:#5f5040;--accent:#3f5a2a;--accent-ink:#fbf7f1;--highlight:#b8741f;--gain:#2f6f3a;--loss:#a8432a;--track:rgba(43,33,24,.13);--focus:#3f5a2a;--shadow-glass:0 8px 30px rgba(60,40,20,.14)}
-[data-theme="avond"]{--glass:rgba(18,22,38,.52);--glass-strong:rgba(18,22,38,.74);--glass-border:rgba(255,255,255,.16);--ink:#f3efe8;--ink-muted:#c9c2d6;--accent:#e8b15a;--accent-ink:#1d1a17;--highlight:#f2c46d;--gain:#7fe0b2;--loss:#ffa28a;--track:rgba(255,255,255,.16);--focus:#f2c46d;--shadow-glass:0 10px 34px rgba(0,0,0,.36)}
+[data-theme="ochtend"]{--hero-shadow:rgba(255,255,255,.55);--glass:rgba(255,255,255,.62);--glass-strong:rgba(255,255,255,.84);--glass-border:rgba(255,255,255,.72);--ink:#1f2a33;--ink-muted:#4e5b66;--accent:#22303c;--accent-ink:#fff;--highlight:#c47a1e;--gain:#17664b;--loss:#b4462f;--track:rgba(31,42,51,.12);--focus:#22303c;--shadow-glass:0 8px 30px rgba(30,40,50,.14)}
+[data-theme="zand"]{--hero-shadow:rgba(255,248,236,.6);--glass:rgba(250,243,230,.66);--glass-strong:rgba(252,247,238,.88);--glass-border:rgba(255,250,240,.78);--ink:#2b2118;--ink-muted:#5f5040;--accent:#3f5a2a;--accent-ink:#fbf7f1;--highlight:#b8741f;--gain:#2f6f3a;--loss:#a8432a;--track:rgba(43,33,24,.13);--focus:#3f5a2a;--shadow-glass:0 8px 30px rgba(60,40,20,.14)}
+[data-theme="avond"]{--hero-shadow:rgba(0,0,0,.45);--glass:rgba(18,22,38,.52);--glass-strong:rgba(18,22,38,.74);--glass-border:rgba(255,255,255,.16);--ink:#f3efe8;--ink-muted:#c9c2d6;--accent:#e8b15a;--accent-ink:#1d1a17;--highlight:#f2c46d;--gain:#7fe0b2;--loss:#ffa28a;--track:rgba(255,255,255,.16);--focus:#f2c46d;--shadow-glass:0 10px 34px rgba(0,0,0,.36)}
 
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit-font-smoothing:antialiased}
-#scene{position:fixed;inset:-2%;background:#5d6f80 center/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 60s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.04) translate(-.6%,-.4%)}}
+#scene{position:fixed;inset:0;background:#5d6f80 60% 50%/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 60s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.015)}}
 @media (prefers-reduced-motion:reduce){#scene{animation:none}.rise{animation:none!important}}
 .rise{animation:rise .7s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
@@ -45,33 +45,50 @@ body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit
 .k-trade small{display:block;font-size:12px;line-height:16px;color:var(--ink-muted);margin-top:2px}
 
 /* Layout */
-header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 32px}
-.brand{font:600 26px/1 var(--font-serif);color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.35)}
-.tod{min-height:36px;padding:0 14px;font-size:13px}
-main{position:relative;z-index:1;padding:104px 32px 40px;display:grid;grid-template-columns:minmax(0,500px) minmax(0,380px);gap:20px;align-items:start}
-.col{display:flex;flex-direction:column;gap:20px}
-.hero{padding:24px 28px}
-.hero h1{margin:6px 0 0;font:600 52px/1 var(--font-serif)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 8px;text-align:center}
+header{position:fixed;top:16px;left:24px;right:24px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 8px 8px 22px;border-radius:var(--radius-pill)}
+.brand{font:600 24px/1 var(--font-serif)}
+header .k-nav{padding:0;background:none;border:0;box-shadow:none}
+.hdr-r{display:flex;align-items:center;gap:8px}
+.tod{min-height:40px;padding:0 14px;font-size:13px}
+.icon-btn{width:44px;height:44px;padding:0}
+.icon-btn svg{width:18px;height:18px}
+main{position:relative;z-index:1;min-height:100vh;padding:104px 40px 32px 56px;display:grid;grid-template-columns:minmax(0,640px) 1fr minmax(0,380px);gap:24px;align-items:start}
+.col{display:flex;flex-direction:column;gap:18px}
+.col-r{grid-column:3}
+.hero{padding:8px 0 6px;text-shadow:0 1px 18px var(--hero-shadow)}
+.hero h1{margin:8px 0 10px;font:600 68px/1 var(--font-serif)}
+.hero p{margin:0 0 18px;max-width:460px;font-size:18px;line-height:1.5}
+.hero .k-label{color:var(--ink)}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap}
+.stats{display:flex;align-self:flex-start;padding:14px 6px;border-radius:var(--radius-pill)}
+.stats>div{padding:0 28px;text-align:center}
 .stats>div+div{border-left:1px solid var(--track)}
-.stats b{display:block;font:600 32px/36px var(--font-serif)}
+.stats b{display:block;font:600 34px/38px var(--font-serif)}
 .card{padding:20px 24px}
-.card h2{margin:0 0 12px;font:600 22px/28px var(--font-serif);display:flex;justify-content:space-between;align-items:baseline}
+.card h2{margin:0 0 12px;font:600 24px/28px var(--font-serif);display:flex;justify-content:space-between;align-items:baseline}
 .card h2 a{font:600 13px/1 var(--font-sans);color:var(--ink-muted);text-decoration:none}
 .goal{margin-bottom:12px}.goal:last-of-type{margin-bottom:0}
 .goal-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
 .badges{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--track)}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.qtile{display:flex;flex-direction:column;gap:4px;padding:14px 14px 12px;border-radius:var(--radius-md);text-decoration:none;color:var(--ink)}
+.qtile b{font:600 20px/24px var(--font-serif)}
+.qtile:hover{background:var(--glass-strong)}
+.trades-card{max-width:440px}
 .tabbar{display:none}
 
+@media (max-width:1180px){main{grid-template-columns:minmax(0,1fr) minmax(0,360px)}.col-r{grid-column:2}.hero h1{font-size:60px}}
 @media (max-width:760px){
-  header{padding:calc(14px + env(safe-area-inset-top)) 16px 10px}
-  header .k-nav{display:none}
-  main{grid-template-columns:1fr;padding:calc(76px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+  header{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;padding:6px 6px 6px 18px}
+  header .k-nav,.hdr-add{display:none}
+  main{grid-template-columns:1fr;padding:calc(84px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom));gap:14px}
+  .col-r{grid-column:1}
   .col{gap:14px}
-  .hero{padding:18px 20px}.hero h1{font-size:40px}
-  .stats b{font-size:26px;line-height:30px}
+  .hero h1{font-size:36px}.hero p{font-size:16px;margin-bottom:14px}
+  .stats{align-self:stretch;justify-content:space-around}.stats>div{padding:0 8px}
+  .stats b{font-size:28px;line-height:32px}
   .card{padding:16px 18px}
-  .spacer{height:38vh}
+  .spacer{height:30vh}
   .tabbar{display:flex;position:fixed;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));justify-content:space-around;align-items:center;padding:8px 4px;border-radius:28px}
   .tab{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px;font-size:11px;font-weight:600;color:var(--ink-muted);text-decoration:none}
   .tab[aria-current="page"]{color:var(--ink)}
@@ -105,38 +122,44 @@ main{position:relative;z-index:1;padding:104px 32px 40px;display:grid;grid-templ
 </div>
 
 <div id="app" hidden>
-  <header>
+  <header class="k-glass">
     <span class="brand" id="brand">Kompas</span>
-    <nav class="k-nav k-glass" aria-label="Main">
+    <nav class="k-nav" aria-label="Main">
       <a href="#" aria-current="page">Home</a><a href="#">Trades</a><a href="#">Calendar</a><a href="#">Insights</a><a href="#">Goals</a>
     </nav>
-    <button class="k-btn k-btn--glass tod" id="tod" type="button" title="Preview another time of day"></button>
+    <div class="hdr-r">
+      <button class="k-btn k-btn--glass tod" id="tod" type="button" title="Preview another time of day"></button>
+      <a class="k-btn hdr-add" href="#">+ Add trades</a>
+      <a class="k-btn k-btn--glass icon-btn" href="#" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+    </div>
   </header>
 
   <main>
     <div class="col">
       <div class="spacer"></div>
-      <section class="k-glass hero rise">
+      <section class="hero rise">
         <div class="k-label" id="monthLabel"></div>
         <h1 id="arcTitle"></h1>
+        <p id="arcLine"></p>
+        <div class="row-btns"><a class="k-btn" href="#">Weekly review</a><a class="k-btn k-btn--glass" href="#">Calendar</a></div>
       </section>
       <section class="k-glass stats rise" style="animation-delay:.08s" aria-label="This month">
         <div><b id="sMonth"></b><span class="k-label">Month</span></div>
         <div><b id="sWin"></b><span class="k-label">Win rate</span></div>
-        <div><b id="sPlan"></b><span class="k-label">By plan</span></div>
+        <div><b id="sPlan"></b><span class="k-label">Plan kept</span></div>
       </section>
-      <section class="k-glass card rise" style="animation-delay:.16s" aria-label="Goals">
+      <section class="k-glass k-glass--strong card trades-card rise" style="animation-delay:.16s" aria-label="Latest trades">
+        <h2>Latest trades <a href="#">All trades</a></h2>
+        <div id="trades"></div>
+      </section>
+    </div>
+    <div class="col col-r">
+      <section class="k-glass card rise" style="animation-delay:.12s" aria-label="Goals">
         <h2>Your goals <a href="#">All goals</a></h2>
         <div id="goals"></div>
         <div class="badges" id="badges"></div>
       </section>
-    </div>
-    <div class="col">
-      <section class="k-glass k-glass--strong card rise" style="animation-delay:.24s" aria-label="Latest trades">
-        <h2>Latest trades <a href="#">All trades</a></h2>
-        <div id="trades"></div>
-      </section>
-      <a class="k-btn rise" style="animation-delay:.32s;align-self:flex-start" href="#">Add trades</a>
+      <nav class="k-glass quick rise" style="animation-delay:.2s;padding:8px" aria-label="Shortcuts" id="quick"></nav>
     </div>
   </main>
 
@@ -203,6 +226,19 @@ function renderHome(data) {
   $('brand').textContent = data.settings?.title || 'Kompas';
   $('monthLabel').textContent = `${now.toLocaleDateString('en-GB', { month: 'long' })} · ${daysLeft} days left`;
   $('arcTitle').textContent = data.goals?.monthTitle || 'This month';
+  $('arcLine').textContent = data.goals?.monthLine || '';
+  // this week (Mon–Sun) and a plain insight for the shortcut tiles
+  const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+  const week = data.trades.filter(t => new Date(t.tOut) >= mon);
+  const wNet = week.reduce((s, t) => s + t.net, 0);
+  const w = month.filter(t => t.net > 0), l = month.filter(t => t.net < 0);
+  const avg = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
+  const tiles = [
+    ['Week', eur(wNet), `${week.length} trades · ${week.filter(t => t.net > 0).length} won`, wNet >= 0 ? 'k-gain' : 'k-loss'],
+    ['Review', 'Sunday', 'Close your week', ''],
+    ['Insight', avg(w) ? (avg(w) / (avg(l) || 1)).toFixed(1) + '×' : '–', 'avg win vs avg loss', '']
+  ];
+  $('quick').innerHTML = tiles.map(([k, v, sub, cls]) => `<a class="qtile" href="#"><span class="k-label">${k}</span><b class="${cls}">${v}</b><span class="k-muted" style="font-size:12px;line-height:16px">${sub}</span></a>`).join('');
   $('sMonth').textContent = eur(net);
   $('sMonth').className = net >= 0 ? 'k-gain' : 'k-loss';
   $('sWin').textContent = month.length ? pct(wins / month.length) : '–';
@@ -215,7 +251,7 @@ function renderHome(data) {
   $('badges').innerHTML = (data.badges || []).map(b =>
     `<span class="k-badge${b.earned ? '' : ' k-badge--locked'}" title="${esc(b.name)}">${b.earned ? esc(b.icon) : '?'}</span>`).join('');
 
-  $('trades').innerHTML = [...data.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 5).map(t =>
+  $('trades').innerHTML = [...data.trades].sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 4).map(t =>
     `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)}${t.exit === 'hand' ? ' · closed by hand' : ''}</small></span><b class="${t.net >= 0 ? 'k-gain' : 'k-loss'}">${eur(t.net)}</b></div>`).join('');
 }
 
