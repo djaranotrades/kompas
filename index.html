@@ -26,6 +26,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
 body{touch-action:pan-y pinch-zoom}
+/* iPhone draws date boxes wider than their column: keep them inside, text on the left like other inputs */
+input[type=date].k-input,input[type=datetime-local].k-input,input[type=time].k-input{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+input.k-input::-webkit-date-and-time-value{text-align:left}
 @media (max-width:760px){html:has(body.drawer-open),body.drawer-open{overflow:hidden}body.drawer-open{position:fixed;left:0;right:0;top:var(--pin,0)}} /* phone: the open page scrolls, never the one behind it (iOS ignores overflow alone) */
 body{font:15px/22px var(--font-sans);color:var(--ink);background:#121626;-webkit-font-smoothing:antialiased}
 #scene{position:fixed;inset:0;background:#5d6f80 60% 50%/cover no-repeat;transform:scale(1);transition:opacity 1.2s ease;animation:drift 40s ease-in-out infinite alternate;translate:var(--px,0) var(--py,0);transition:opacity 1.2s ease,translate 1.2s cubic-bezier(.2,.8,.2,1)}
@@ -132,7 +135,7 @@ main[data-layout="a"] .a-ins{display:none}
 .k-drawer__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 14px 24px;border-bottom:1px solid var(--track)}
 .k-drawer__head h2{margin:0;font:600 30px/34px var(--font-serif)}
 .k-drawer__tools{display:flex;gap:8px}
-.k-drawer__body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 24px 24px}
+.k-drawer__body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 24px 24px}
 body.drawer-full main{opacity:0;pointer-events:none}
 body.drawer-open .a-ins{opacity:0;pointer-events:none}
 main,.a-ins{transition:opacity .3s}
@@ -337,7 +340,7 @@ html.no-motion #fx{display:none}
 <div id="lock" hidden>
   <form class="k-glass k-glass--strong">
     <h1>Kompas</h1>
-    <label>Vault<input id="repo" autocomplete="off" required value="djaranotrades/kompas-data"></label>
+    <label>Vault<input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="githubname/kompas-data"></label>
     <label>Key<input id="key" type="password" autocomplete="off" required placeholder="github_pat_…"></label>
     <div class="row-btns"><button class="k-btn">Unlock</button><button type="button" class="k-btn k-btn--glass" id="pasteKey">Paste key</button></div>
     <p id="msg">The key stays on this device. Need one? <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a key on GitHub</a>: only the kompas-data repository, Contents read and write.</p>
@@ -1587,7 +1590,7 @@ $('pasteKey').onclick = async () => { try { $('key').value = (await navigator.cl
 $('lock').querySelector('form').onsubmit = async e => {
   e.preventDefault();
   const c = { repo: $('repo').value.trim(), key: $('key').value.trim() };
-  if (!c.repo.includes('/')) c.repo = 'djaranotrades/' + c.repo;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo)) { $('msg').className = 'err'; $('msg').textContent = 'Write the vault as githubname/kompas-data.'; return; }
   $('msg').className = ''; $('msg').textContent = 'Opening…';
   try { await unlock(c); localStorage.setItem('kompas', JSON.stringify(c)); }
   catch (err) { $('msg').className = 'err'; $('msg').textContent = err.message; }
@@ -1603,7 +1606,7 @@ if (DEMO) {
   openApp(saved);
 } else {
   let saved = null; try { saved = JSON.parse(localStorage.getItem('kompas')); } catch {}
-  if (saved) unlock(saved).catch(err => { $('lock').hidden = false; $('msg').className = 'err'; $('msg').textContent = err.message; });
+  if (saved) unlock(saved).catch(err => { $('repo').value = saved.repo || ''; $('lock').hidden = false; $('msg').className = 'err'; $('msg').textContent = err.message; });
   else $('lock').hidden = false;
 }
 </script>
