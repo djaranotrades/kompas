@@ -291,7 +291,7 @@ html.no-motion #scene{translate:none}
 .k-imp{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.k-imp>div{display:flex;justify-content:space-between;gap:12px}.k-imp p{margin:8px 0 0}
 .k-label a[data-go]{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}.k-label a[data-go]:hover{color:var(--accent)}
 .k-acctrow{display:flex;gap:8px;align-items:center;max-width:420px}.k-acctrow .k-input{flex:1;min-width:0}.k-acctrow .k-btn{margin:0;flex:none}
-.k-tnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:12px}.k-tnav .k-btn{margin:0}.k-tnav .k-btn[disabled]{opacity:.35;cursor:default}
+.k-dots{display:flex;justify-content:center;align-items:center;gap:7px;height:14px;margin:-2px 0 8px}.k-dots i,.k-dots button{all:unset;width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.22}.k-dots i{width:16px;border-radius:3px;background:var(--accent);opacity:.9}.k-dots button{cursor:pointer;padding:4px;background-clip:content-box;margin:-4px}.k-dots button:hover{opacity:.5}.k-dots button[disabled]{opacity:.07;cursor:default}
 .k-map{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;font-size:13px}.k-map p{margin:0 0 10px}.k-map .k-btn{margin-top:4px}
 .arc-by{display:block;margin-top:6px;font-size:13px;letter-spacing:.04em;opacity:.75}
 .k-toast{position:fixed;z-index:30;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 20px;font-size:14px;max-width:calc(100vw - 32px)}
@@ -1146,32 +1146,37 @@ const TITLES = { trades: 'Trades', calendar: 'Calendar', insights: 'Insights', g
 const NAV = ['home', 'trades', 'calendar', 'insights', 'goals'];
 const V = {};
 let stack = [];
-// ---- swipe between trades: the list you opened a trade from (a week, a day, the filtered Trades list) is the order
+// ---- swipe between neighbours, wherever that makes sense: trades (in the order of the list you came from), days with trades, weeks, months
 let TLIST = [];
-function tradeStep(dir, from = 0) {
-  const top = stack[stack.length - 1]; if (top?.[0] !== 'trade') return;
-  const i = TLIST.indexOf(top[1]), id = TLIST[i + dir], b = $('drawerBody'); if (i < 0 || !id) { b.style.transform = b.style.opacity = ''; return; }
+const shiftYM = (ym, n) => { const [y, m] = ym.split('-').map(Number); return ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); };
+const PAGER = {
+  trade: a => { const i = TLIST.indexOf(a); return i < 0 || TLIST.length < 2 ? null : [TLIST[i - 1], TLIST[i + 1]]; },
+  day: a => { const ds = [...new Set(live().map(t => dkey(t.tOut)))].sort(); return [ds.filter(d => d < a).at(-1), ds.find(d => d > a)]; },
+  review: a => { if (a === 'all') return null; const now = ymd(monOf(new Date())), w = a || now, first = live().reduce((m, t) => t.tOut < m ? t.tOut : m, w);
+    const p = ymd(addDays(dayDate(w), -7)), n = ymd(addDays(dayDate(w), 7)); return [p >= ymd(monOf(dayDate(dkey(first)))) ? p : undefined, n <= now ? n : undefined]; },
+  calendar: a => { const ym = a || calYM || ymd(new Date()).slice(0, 7); return [shiftYM(ym, -1), shiftYM(ym, 1)]; }
+};
+const pageArgs = () => { const [n, a] = stack[stack.length - 1] || []; const r = PAGER[n]?.(a); return r && (r[0] || r[1]) ? r : null; };
+function pageStep(dir, from = 0) {
+  const top = stack[stack.length - 1], nb = pageArgs(), id = nb?.[dir > 0 ? 1 : 0], b = $('drawerBody');
+  if (!id) { b.style.transform = b.style.opacity = ''; if (from && !calm()) b.animate([{ transform: `translateX(${from}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
   const swap = () => { top[1] = id; b.style.transform = b.style.opacity = ''; render(); if (!calm()) b.animate([{ transform: `translateX(${dir * 40}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
   if (calm()) return swap();
   b.animate([{ transform: `translateX(${from}px)`, opacity: Math.max(.3, 1 - Math.abs(from) / 300) }, { transform: `translateX(${-dir * 40}%)`, opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = e => { e.target.cancel(); swap(); };
 }
+const pageDots = nb => `<div class="k-dots" role="group" aria-label="Swipe sideways for more"><button type="button" data-pg="-1" aria-label="Previous"${nb[0] ? '' : ' disabled'}></button><i></i><button type="button" data-pg="1" aria-label="Next"${nb[1] ? '' : ' disabled'}></button></div>`;
 (() => { const b = $('drawerBody'); let sx = null, sy = 0, dx = 0, side = null;
-  const on = () => stack[stack.length - 1]?.[0] === 'trade' && TLIST.length > 1;
-  b.addEventListener('touchstart', e => { sx = on() && !e.target.closest('input,textarea,select,.k-cal') ? e.touches[0].clientX : null; sy = e.touches[0].clientY; dx = 0; side = null; }, { passive: true });
+  b.addEventListener('touchstart', e => { sx = pageArgs() && !e.target.closest('input,textarea,select,.k-shots') ? e.touches[0].clientX : null; sy = e.touches[0].clientY; dx = 0; side = null; }, { passive: true });
   b.addEventListener('touchmove', e => { if (sx == null) return; dx = e.touches[0].clientX - sx; const dy = e.touches[0].clientY - sy;
     if (side == null && Math.abs(dx) + Math.abs(dy) > 8) side = Math.abs(dx) > Math.abs(dy);
     if (side && !calm()) { b.style.transform = `translateX(${dx}px)`; b.style.opacity = Math.max(.3, 1 - Math.abs(dx) / 300); } }, { passive: true });
-  b.addEventListener('touchend', () => { if (sx == null) return; sx = null; if (!side) return;
-    const i = TLIST.indexOf(stack[stack.length - 1][1]), dir = dx < 0 ? 1 : -1;
-    if (Math.abs(dx) > 60 && TLIST[i + dir]) return tradeStep(dir, dx);
-    b.style.transform = b.style.opacity = ''; if (!calm()) b.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
-  addEventListener('keydown', e => { if (on() && !e.target.closest('input,textarea,select') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) tradeStep(e.key === 'ArrowRight' ? 1 : -1); });
+  b.addEventListener('touchend', () => { if (sx == null) return; sx = null; if (!side) return; if (Math.abs(dx) > 60) return pageStep(dx < 0 ? 1 : -1, dx); { b.style.transform = b.style.opacity = ''; if (!calm()) b.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); } });
+  addEventListener('keydown', e => { if (pageArgs() && $('drawer').dataset.open === 'true' && !e.target.closest('input,textarea,select') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) pageStep(e.key === 'ArrowRight' ? 1 : -1); });
 })();
 function render(keepScroll) {
   const [name, arg] = stack[stack.length - 1], body = $('drawerBody'), top = body.scrollTop;
   let [title, html, after] = V[name](arg);
-  const ti = name === 'trade' ? TLIST.indexOf(arg) : -1;
-  if (ti >= 0 && TLIST.length > 1) html = `<div class="k-tnav"><button type="button" class="k-btn k-btn--glass icon-btn" data-tnav="-1" aria-label="Previous trade"${ti ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><span class="k-muted">Trade ${ti + 1} of ${TLIST.length} · swipe for the next</span><button type="button" class="k-btn k-btn--glass icon-btn" data-tnav="1" aria-label="Next trade"${ti < TLIST.length - 1 ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>` + html;
+  const nb = pageArgs(); if (nb) html = pageDots(nb) + html;
   $('drawerTitle').textContent = title; body.innerHTML = html; $('drawerBack').hidden = stack.length < 2;
   after?.(body); body.scrollTop = keepScroll ? top : 0;
 }
@@ -1206,9 +1211,9 @@ const back = () => { stack.pop(); stack.length ? (render(), enter()) : openTab('
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=link][data-go]')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-tab]'); if (a) { e.preventDefault(); openTab(a.dataset.tab); return; }
-  const tn = e.target.closest('[data-tnav]'); if (tn) { tradeStep(+tn.dataset.tnav); return; }
+  const pg = e.target.closest('[data-pg]'); if (pg) { pageStep(+pg.dataset.pg); return; }
   const g = e.target.closest('[data-go]');
-  if (g?.dataset.go === 'trade') { const sc = g.closest('.k-drawer__body') || g.closest('section') || document; if (!sc.querySelector('.k-tnav')) TLIST = [...new Set([...sc.querySelectorAll(g.classList.contains('k-trade') ? '.k-trade[data-go="trade"]' : '[data-go="trade"]')].map(x => x.dataset.arg))]; }
+  if (g?.dataset.go === 'trade') { const sc = g.closest('.k-drawer__body') || g.closest('section') || document; TLIST = [...new Set([...sc.querySelectorAll(g.classList.contains('k-trade') ? '.k-trade[data-go="trade"]' : '[data-go="trade"]')].map(x => x.dataset.arg))]; }
   if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.arg, $('drawer').dataset.open === 'true'); document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab]').forEach(x => x.dataset.tab === g.dataset.go ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); }
 });
 $('drawerBack').onclick = back;
@@ -1331,7 +1336,7 @@ function zoom(src) {
 }
 
 // Calendar: month view; day opens the day page, week column opens the weekly review
-let calYM = null, calDir = 0;
+let calYM = null;
 V.calendar = ym => {
   const now = new Date(); if (ym) calYM = ym; calYM ||= ymd(now).slice(0, 7);
   const [y, m] = calYM.split('-').map(Number), first = new Date(y, m - 1, 1), next = new Date(y, m, 1);
@@ -1356,24 +1361,7 @@ V.calendar = ym => {
     ${unitChips()}
     <div class="k-cal" style="margin-top:12px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => `<div class="k-label k-cal__h">${d}</div>`).join('')}${cells}</div>
     <p class="k-muted" style="font-size:13px">Tap a day for its notes and trades. Tap a week for its review (✎ = written).${unit === 'r' ? ' R needs the first stop of a trade, so days without one show –.' : unit === 'pct' ? ' % is each result against your balance just before it closed, added up per day.' : ''}</p>`, el => {
-    // month change: the grid follows your finger, slides out, and the new month glides in from the other side
-    const g = el.querySelector('.k-cal'), E = 'cubic-bezier(.2,.8,.2,1)';
-    const slide = (dir, from = 0) => {
-      const done = () => { calYM = ymd(new Date(y, m - 1 + dir, 1)).slice(0, 7); calDir = dir; render(); };
-      if (calm()) return done();
-      g.animate([{ transform: `translateX(${from}px)`, opacity: Math.max(0, 1 - Math.abs(from) / 300) }, { transform: `translateX(${-dir * 45}%)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = done;
-    };
-    if (calDir && !calm()) g.animate([{ transform: `translateX(${calDir * 45}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: E });
-    calDir = 0;
-    el.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => slide(+b.dataset.cal));
-    let sx = null, sy = 0, dx = 0, side = null;
-    g.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; side = null; }, { passive: true });
-    g.addEventListener('touchmove', e => { if (sx == null) return; dx = e.touches[0].clientX - sx; const dy = e.touches[0].clientY - sy;
-      if (side == null && Math.abs(dx) + Math.abs(dy) > 8) side = Math.abs(dx) > Math.abs(dy);
-      if (side && !calm()) { g.style.transform = `translateX(${dx}px)`; g.style.opacity = Math.max(.3, 1 - Math.abs(dx) / 300); } }, { passive: true });
-    g.addEventListener('touchend', () => { if (sx == null) return; sx = null; if (!side) return;
-      if (Math.abs(dx) > 50) return slide(dx < 0 ? 1 : -1, dx);
-      g.style.transform = g.style.opacity = ''; g.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 220, easing: E }); });
+    el.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => pageStep(+b.dataset.cal));
     bindUnits(el);
   }];
 };
