@@ -290,6 +290,7 @@ html.no-motion #scene{translate:none}
 .k-drop:hover,.k-drop.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .k-imp{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.k-imp>div{display:flex;justify-content:space-between;gap:12px}.k-imp p{margin:8px 0 0}
 .k-label a[data-go]{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}.k-label a[data-go]:hover{color:var(--accent)}
+.k-acctrow{display:flex;gap:8px;align-items:center;max-width:420px}.k-acctrow .k-input{flex:1;min-width:0}.k-acctrow .k-btn{margin:0;flex:none}
 .k-tnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:12px}.k-tnav .k-btn{margin:0}.k-tnav .k-btn[disabled]{opacity:.35;cursor:default}
 .k-map{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;font-size:13px}.k-map p{margin:0 0 10px}.k-map .k-btn{margin-top:4px}
 .arc-by{display:block;margin-top:6px;font-size:13px;letter-spacing:.04em;opacity:.75}
@@ -846,7 +847,7 @@ let DATA = null, SHA = null;
 // ---- accounts: every trade belongs to one (no tag = the first, "main"); Settings picks which one you look at, or all
 const ACCTS = () => DATA.accounts?.length ? DATA.accounts : [{ id: 'main', name: 'Main account' }];
 const curAcct = () => { const a = DATA.settings?.acct; return a && (a === 'all' || ACCTS().some(x => x.id === a)) ? a : ACCTS().length > 1 ? 'all' : ACCTS()[0].id; };
-const acctOf = t => t.acct && ACCTS().some(x => x.id === t.acct) ? t.acct : 'main';
+const acctOf = t => t.acct && ACCTS().some(x => x.id === t.acct) ? t.acct : ACCTS().some(x => x.id === 'main') ? 'main' : ACCTS()[0].id;
 const live = () => { const a = curAcct(); return DATA.trades.filter(t => !t.deleted && (a === 'all' || acctOf(t) === a)); };
 const dkey = iso => iso.slice(0, 10);
 const ymd = d => d.toLocaleDateString('sv');
@@ -1661,7 +1662,7 @@ V.settings = () => {
 </section>
     <section class="k-sec"><h3>Accounts</h3>
       <div class="k-field">Show<div class="k-chips">${ACCTS().length > 1 ? chip('data-acct="all"', 'All accounts', curAcct() === 'all') : ''}${ACCTS().map(a => chip(`data-acct="${a.id}"`, esc(a.name), curAcct() === a.id)).join('')}</div><span class="k-muted" style="font-weight:400">Home, Trades, Calendar, Insights and goals show only this account. New imports go into ${esc(ACCTS().find(a => a.id === impAcct()).name)}.</span></div>
-      ${ACCTS().map(a => `<label class="k-field">Name<input class="k-input" data-aname="${a.id}" value="${esc(a.name)}" style="max-width:320px"></label>`).join('')}
+      ${ACCTS().map(a => `<div class="k-field">Name<div class="k-acctrow"><input class="k-input" data-aname="${a.id}" value="${esc(a.name)}" aria-label="Account name">${ACCTS().length > 1 ? `<button type="button" class="k-btn k-btn--glass" data-adel="${a.id}">Delete</button>` : ''}</div></div>`).join('')}
       <button type="button" class="k-btn k-btn--glass" data-aadd>+ Add account</button>
       <label class="k-field">Balance now (€)${curAcct() === 'all' ? ' · pick one account first' : ''}<input class="k-input" type="number" step="0.01" inputmode="decimal" data-bal value="${curAcct() === 'all' ? '' : balNow() ?? ''}" style="max-width:240px"${curAcct() === 'all' ? ' disabled' : ''}><span class="k-muted" style="font-weight:400">Filled in from your broker files when they have it. Type it here to correct it; trades you close later are added on top.</span></label></section>
     <section class="k-sec"><h3>Look</h3>
@@ -1677,6 +1678,12 @@ V.settings = () => {
     const keep = () => { if (!DATA.accounts?.length) DATA.accounts = ACCTS().map(a => ({ ...a })); };
     el.querySelectorAll('[data-acct]').forEach(b => b.onclick = () => { (DATA.settings ||= {}).acct = b.dataset.acct; changed(); renderHome(DATA); render(true); });
     el.querySelectorAll('[data-aname]').forEach(i => i.onchange = () => { keep(); const a = DATA.accounts.find(x => x.id === i.dataset.aname); a.name = i.value.trim() || a.name; changed(); renderHome(DATA); render(true); });
+    el.querySelectorAll('[data-adel]').forEach(b => b.onclick = () => { keep();
+      const id = b.dataset.adel, before = { accounts: structuredClone(DATA.accounts), settings: { ...DATA.settings }, balances: structuredClone(DATA.balances || {}), balance: DATA.balance }, gone = DATA.trades.filter(t => !t.deleted && acctOf(t) === id), name = DATA.accounts.find(x => x.id === id).name;
+      gone.forEach(t => { t.deleted = true; t.acct = id; }); DATA.accounts = DATA.accounts.filter(x => x.id !== id); if (id === 'main') DATA.balance = undefined; else delete DATA.balances?.[id]; if (DATA.settings?.acct === id || DATA.accounts.length === 1) (DATA.settings ||= {}).acct = DATA.accounts.length === 1 ? DATA.accounts[0].id : 'all';
+      changed(); renderHome(DATA); render(true);
+      toast(`${name} deleted, with its ${gone.length} trade${gone.length === 1 ? '' : 's'}.`, () => { Object.assign(DATA, before); gone.forEach(t => t.deleted = false); changed(); renderHome(DATA); render(true); });
+    });
     el.querySelector('[data-aadd]').onclick = () => { keep(); const id = 'a' + Date.now().toString(36); DATA.accounts.push({ id, name: `Account ${DATA.accounts.length + 1}` }); (DATA.settings ||= {}).acct = id; changed(); renderHome(DATA); render(true); };
     el.querySelector('[data-title]').oninput = e => { (DATA.settings ||= {}).title = e.target.value; changed(); };
     el.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { $('main').dataset.layout = b.dataset.lay; local('kompas-layout', b.dataset.lay); render(true); });
