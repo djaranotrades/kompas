@@ -1087,7 +1087,7 @@ function renderHome(data) {
   const sg = sagaNow(now);
   $('monthLabel').textContent = `Q${sg.q} · Week ${sg.wk} · ${now.toLocaleDateString('en-GB', { month: 'long' })}, ${daysLeft} days left`;
   $('arcTitle').textContent = sg.title;
-  $('arcLine').innerHTML = `“${esc(sg.quote[0])}”${sg.quote[1] ? `<span class="arc-by">${esc(sg.quote[1])}</span>` : ''}`;
+  $('arcLine').innerHTML = `“${esc(sg.quote[0])}”${sg.quote[1] && sg.quote[1] !== 'Kompas' ? `<span class="arc-by">${esc(sg.quote[1])}</span>` : ''}`;
   const bal = balNow();
   const kpis = [
     ['Balance', bal == null ? '–' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(DATA.balance.at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${bal !== DATA.balance.v ? ' + later trades' : ''}`, '', 'settings'],
