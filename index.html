@@ -219,7 +219,7 @@ button.k-trade:focus-visible{outline:2px solid var(--focus)}
 .k-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .k-stats .kpi b{font-size:24px;line-height:28px}
 /* Calendar */
-.k-calnav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.k-calnav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 4px}
 .k-calnav b{font:600 24px/28px var(--font-serif)}
 .k-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.15fr);gap:6px}
 .k-cal__h{text-align:center;padding:4px 0}
@@ -291,6 +291,15 @@ html.no-motion #scene{translate:none}
 .k-imp{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.k-imp>div{display:flex;justify-content:space-between;gap:12px}.k-imp p{margin:8px 0 0}
 .k-label a[data-go]{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}.k-label a[data-go]:hover{color:var(--accent)}
 .k-acctrow{display:flex;gap:8px;align-items:center;max-width:420px}.k-acctrow .k-input{flex:1;min-width:0}.k-acctrow .k-btn{margin:0;flex:none}
+.k-segrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px}
+.k-seg{display:inline-flex;flex-wrap:nowrap;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--glass);border:1px solid var(--glass-border)}
+.k-seg .k-btn--chip{min-height:32px;padding:0 12px;margin:0;border-color:transparent;background:transparent;white-space:nowrap}
+.k-seg .k-btn--chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.k-seg b{font-weight:600;opacity:.65;margin-left:5px}.k-seg [data-wf="gain"]:not([aria-pressed="true"]) b{color:var(--gain);opacity:1}.k-seg [data-wf="loss"]:not([aria-pressed="true"]) b{color:var(--loss);opacity:1}
+.k-seg--scroll{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.k-seg--scroll::-webkit-scrollbar{display:none}
+.k-calsum{margin:0;font-size:13px;line-height:18px;color:var(--ink-muted)}.k-calsum b{font:600 17px/20px var(--font-serif)}.k-calsum .k-gain,.k-calsum .k-loss{font-weight:600}
+.k-seg--wide{display:flex;margin:10px 0 8px}.k-seg--wide .k-btn--chip{flex:1 1 auto;padding:0 8px}
+@media (max-width:640px){.k-stats{gap:8px}.k-stats .kpi{padding:10px 12px}.k-stats .kpi b{font-size:20px;line-height:24px;margin-top:2px}.k-seg .k-btn--chip{padding:0 10px;font-size:13px}.k-segrow .k-seg [data-unit]{padding:0 8px;min-width:30px}.k-wk{grid-template-columns:minmax(0,1fr) auto}.k-wk .k-bar{display:none}.k-wk>b{min-width:0}}
 .k-dots{display:flex;justify-content:center;align-items:center;gap:7px;height:14px;margin:-2px 0 8px}.k-dots i,.k-dots button{all:unset;width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.22}.k-dots i{width:16px;border-radius:3px;background:var(--accent);opacity:.9}.k-dots button{cursor:pointer;padding:4px;background-clip:content-box;margin:-4px}.k-dots button:hover{opacity:.5}.k-dots button[disabled]{opacity:.07;cursor:default}
 .k-map{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;font-size:13px}.k-map p{margin:0 0 10px}.k-map .k-btn{margin-top:4px}
 .arc-by{display:block;margin-top:6px;font-size:13px;letter-spacing:.04em;opacity:.75}
@@ -1228,9 +1237,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('zoom')) { if (d
 let tf = { q: '', f: 'all' };
 V.trades = arg => { // arg: 'f:won' picks a filter, 'q:EURUSD' searches
   if (arg) { const [k, v] = [arg.slice(0, 1), arg.slice(2)]; if (k === 'f') { tf.f = v; tf.q = ''; } else if (k === 'q') { tf.q = v; tf.f = 'all'; } }
-  const F = { all: 'All', won: 'Won', lost: 'Lost', off: 'Off plan', todo: 'Needs review', shots: 'With screenshots' };
+  const F = { all: 'All', won: 'Won', lost: 'Lost', off: 'Off plan', todo: 'To review', shots: 'Screenshots' };
   return ['Trades', `<div class="k-tools"><input class="k-input" type="search" placeholder="Search market, feeling, notes…" value="${esc(tf.q)}" data-q aria-label="Search trades">
-    <div class="k-chips">${Object.entries(F).map(([k, v]) => chip(`data-f="${k}"`, v, tf.f === k)).join('')}</div></div><div data-list></div>`, el => {
+    <div class="k-seg k-seg--scroll" role="group" aria-label="Filter trades">${Object.entries(F).map(([k, v]) => chip(`data-f="${k}"`, v, tf.f === k)).join('')}</div></div><div data-list></div>`, el => {
     const list = () => {
       const q = tf.q.toLowerCase();
       const ok = { all: () => 1, won: t => t.net > 0, lost: t => t.net < 0, off: t => t.plan === false, todo: t => t.tOut >= reviewFrom() && !t.feeling && !t.score && !t.notes, shots: t => t.shots?.length }[tf.f];
@@ -1355,10 +1364,9 @@ V.calendar = ym => {
   const days = Object.values(groupBy(monthTs, t => dkey(t.tOut))).map(sum), mv = usum(monthTs);
   const pill = (label, val, tone) => `<span class="k-pill${tone ? ' k-pill--' + tone : ''}">${label}<b>${val}</b></span>`;
   return ['Calendar', `<div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-cal="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div style="text-align:center"><b>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b>
-      <div class="k-pills">${pill('Result', fmtU(mv), mv == null ? '' : mv >= 0 ? 'gain' : 'loss')}${pill('Won', monthTs.length ? pct(winRate(monthTs)) : '–')}${pill('Green days', days.filter(v => v >= 0).length, 'gain')}${pill('Red days', days.filter(v => v < 0).length, 'loss')}${pill('Trades', monthTs.length)}</div></div>
+    <div style="text-align:center"><b>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b></div>
     <button class="k-btn k-btn--glass icon-btn" type="button" data-cal="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    ${unitChips()}
+    <div class="k-segrow" style="padding-top:4px"><p class="k-calsum"><b class="${mv == null ? 'k-muted' : cls(mv)}">${fmtU(mv)}</b> · ${monthTs.length ? pct(winRate(monthTs)) : '–'} won · <span class="k-gain">${days.filter(v => v >= 0).length}</span> green <span class="k-loss">${days.filter(v => v < 0).length}</span> red · ${monthTs.length} trades</p>${unitSeg()}</div>
     <div class="k-cal" style="margin-top:12px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => `<div class="k-label k-cal__h">${d}</div>`).join('')}${cells}</div>
     <p class="k-muted" style="font-size:13px">Tap a day for its notes and trades. Tap a week for its review (✎ = written).${unit === 'r' ? ' R needs the first stop of a trade, so days without one show –.' : unit === 'pct' ? ' % is each result against your balance just before it closed, added up per day.' : ''}</p>`, el => {
     el.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => pageStep(+b.dataset.cal));
@@ -1381,7 +1389,8 @@ V.day = k => {
 
 // Weekly review: the week in short + three questions, saved as you type
 let wkF = 'all';
-const revTabs = all => `<div class="k-chips" style="padding-top:12px">${chip('data-rmode="one"', 'Week by week', !all)}${chip('data-rmode="all"', 'All weeks', all)}</div>`;
+const revTabs = (all, right = '') => `<div class="k-segrow"><div class="k-seg" role="group" aria-label="View">${chip('data-rmode="one"', 'Week by week', !all)}${chip('data-rmode="all"', 'All weeks', all)}</div>${right}</div>`;
+const unitSeg = () => `<div class="k-seg" role="group" aria-label="Show results in">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div>`;
 const bindRev = el => el.querySelectorAll('[data-rmode]').forEach(b => b.onclick = () => { stack[stack.length - 1][1] = b.dataset.rmode === 'all' ? 'all' : undefined; render(); });
 function weeksList() {
   const ts = live(), F = { all: 'All', gain: 'Green weeks', loss: 'Red weeks', todo: 'Not reviewed' };
@@ -1397,9 +1406,9 @@ function weeksList() {
     return head + `<button type="button" class="k-wk k-wk--${w.e >= 0 ? 'gain' : 'loss'}" data-week="${w.k}"><span><b>${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${e.getDate()} ${e.toLocaleDateString('en-GB', { month: 'short' })}</b>${reviewed(w.k) ? ' ✎' : ''}<small>${w.a.length} trade${w.a.length > 1 ? 's' : ''} · ${pct(winRate(w.a))} won${w.a.some(t => t.plan != null) ? ` · ${kept}/${w.a.length} by plan` : ''}</small></span>
       <div class="k-bar k-bar--${(w.v ?? 0) >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(w.v ?? 0) / max * 100}%"></i></div><b class="${w.v == null ? 'k-muted' : cls(w.v)}">${fmtU(w.v)}</b></button>`;
   }).join('');
-  return ['Weekly review', `${revTabs(true)}
-    <div class="k-pills" style="justify-content:flex-start;margin:14px 0 4px"><span class="k-pill">Weeks<b>${weeks.length}</b></span><span class="k-pill k-pill--gain">Green<b>${g}</b></span><span class="k-pill k-pill--loss">Red<b>${weeks.length - g}</b></span><span class="k-pill">Reviewed<b>${weeks.filter(w => reviewed(w.k)).length}</b></span><span class="k-pill">To review<b>${weeks.filter(w => w.k >= reviewMon() && w.k < ymd(monOf(new Date())) && !reviewed(w.k)).length}</b></span></div>
-    <div class="k-tools"><div class="k-chips">${Object.entries(F).map(([k, v]) => chip(`data-wf="${k}"`, v, wkF === k)).join('')}</div>${unitChips().replace('justify-content:center', 'justify-content:flex-start')}</div>
+  const cnt = { all: weeks.length, gain: g, loss: weeks.length - g, todo: weeks.filter(w => w.k >= reviewMon() && w.k < ymd(monOf(new Date())) && !reviewed(w.k)).length };
+  return ['Weekly review', `${revTabs(true, unitSeg())}
+    <div class="k-seg k-seg--wide" role="group" aria-label="Filter weeks">${Object.entries({ all: 'All', gain: 'Green', loss: 'Red', todo: 'To review' }).map(([k, v]) => chip(`data-wf="${k}"`, `${v}<b>${cnt[k]}</b>`, wkF === k)).join('')}</div>
     <div class="k-weeks">${rows || `<p class="k-empty">${wkF === 'todo' ? `Nothing to review. Reviews count from ${dayDate(reviewFrom()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'No weeks match.'}</p>`}</div>`, el => {
     bindRev(el); bindUnits(el);
     el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { wkF = b.dataset.wf; render(true); });
@@ -1415,7 +1424,7 @@ V.review = mon => {
   const kept = ts.filter(t => t.plan === true).length, feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
   const end = addDays(a, 6), title = `${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${end.getDate()} ${end.toLocaleDateString('en-GB', { month: 'short' })}`;
   const Q = [['good', 'What went well?'], ['bad', 'What went wrong, and what did you learn?'], ['focus', 'Your one focus for next week']];
-  return ['Weekly review', `${revTabs(false)}
+  return ['Weekly review', `${revTabs(false, unitSeg())}
     <div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-wk="-7" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
       <div style="text-align:center"><b>${title}</b><div class="k-muted" style="font-size:13px">${reviewed(mon) ? 'Review written ✎' : 'Not reviewed yet'}</div></div>
       <button class="k-btn k-btn--glass icon-btn" type="button" data-wk="7" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
@@ -1429,7 +1438,7 @@ V.review = mon => {
     ${best ? `<div class="bw" style="margin-top:14px"><div${lnk('trade', best.id)}><div class="k-label">Best trade</div><b class="k-gain">${eur(best.net)}</b><span>${esc(best.sym)} · ${fmtDay(best.tOut)}</span></div><div${lnk('trade', worst.id)}><div class="k-label">Hardest trade</div><b class="${cls(worst.net)}">${eur(worst.net)}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div></div>` : ''}
     <section class="k-sec">${Q.map(([k, q]) => `<label class="k-field">${q}<textarea class="k-input" data-rq="${k}">${esc(r[k] || '')}</textarea></label>`).join('')}<div class="row-btns" style="align-items:center;margin-top:6px"><button type="button" class="k-btn" data-rsave>Save and close</button><span class="k-muted" style="font-size:12px">Also saved as you type.</span></div></section>
     <section class="k-sec"><div class="k-label">This week's trades</div>${ts.length ? ts.map(row).join('') : '<p class="k-empty">No trades this week.</p>'}</section>`, el => {
-    bindRev(el);
+    bindRev(el); bindUnits(el);
     el.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { stack[stack.length - 1][1] = ymd(addDays(a, +b.dataset.wk)); render(); });
     el.querySelectorAll('[data-rq]').forEach(x => x.oninput = () => { r[x.dataset.rq] = x.value; changed(); });
     el.querySelector('[data-rsave]').onclick = async e => {
@@ -1459,7 +1468,7 @@ V.insights = () => {
     const max = Math.max(...rows.map(r => Math.abs(r[2]))) || 1;
     return `<section class="k-sec"><h3>${name}</h3><div class="k-brk">${rows.map(([k, a, v]) => `<div class="k-brk__row"${({ Market: 1, Feeling: 1, Mistakes: 1 })[name] ? lnk('trades', 'q:' + k) : name === 'Plan' && k === 'Off plan' ? lnk('trades', 'f:off') : ''}><span>${esc(k)}<small>${a.length} trade${a.length > 1 ? 's' : ''} · ${pct(winRate(a))} won</small></span><div class="k-bar k-bar--${v >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(v) / max * 100}%"></i></div><b class="${cls(v)}">${eur(v)}</b></div>`).join('')}</div></section>`;
   };
-  return ['Insights', `<div class="k-tools"><div class="k-chips">${Object.entries(P).map(([k, v]) => chip(`data-p="${k}"`, v, insP === k)).join('')}</div></div>
+  return ['Insights', `<div class="k-seg k-seg--wide" role="group" aria-label="Period">${Object.entries(P).map(([k, v]) => chip(`data-p="${k}"`, v.replace('This m', 'M').replace('This q', 'Q').replace('This y', 'Y'), insP === k)).join('')}</div>
     <section class="k-sec"><h3>What stands out</h3><div class="ins-list">${insightsFor(ts, when).map(([v, t, to, arg]) => `<div class="ins-item"${to && to !== 'insights' ? lnk(to, arg) : ''}><b>${v}</b>${t}</div>`).join('')}</div></section>
     <div class="k-stats" style="padding-top:6px">
       <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(sum(ts))}">${eur(sum(ts))}</b><small>${ts.length} trades</small></div>
