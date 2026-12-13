@@ -303,6 +303,7 @@ html.no-motion #scene{translate:none}
 .k-cpchart{display:block;width:100%;height:150px;margin:14px 0 4px}
 .k-cpt{display:flex;flex-direction:column}.k-cpt>div{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--track)}.k-cpt>div>span{text-align:right}.k-cpt>div>span b{font:600 17px/20px var(--font-serif)}.k-cpt small{grid-column:1/-1;color:var(--ink-muted);font-size:12px}
 .k-cpm summary{cursor:pointer;padding:8px 0;font-weight:600}.k-cpm summary::marker{color:var(--ink-muted)}
+.k-cpmy{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 14px}.k-cpmy .k-field{margin:0;font-size:13px;flex:0 1 180px;min-width:0}.k-cpmy .k-input{min-width:0}.k-cpmy .k-btn{margin:0;flex:1 1 auto}
 .k-cpin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.k-cpin .k-field{font-size:13px}
 .k-dots{display:flex;justify-content:center;align-items:center;gap:7px;height:14px;margin:-2px 0 8px}.k-dots i,.k-dots button{all:unset;width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.22}.k-dots i{width:16px;border-radius:3px;background:var(--accent);opacity:.9}.k-dots button{cursor:pointer;padding:4px;background-clip:content-box;margin:-4px}.k-dots button:hover{opacity:.5}.k-dots button[disabled]{opacity:.07;cursor:default}
 .k-map{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;font-size:13px}.k-map p{margin:0 0 10px}.k-map .k-btn{margin-top:4px}
@@ -1709,15 +1710,15 @@ function compound(c) {
   }
   return { edge, rows };
 }
-function myStats() { // win rate, reward-to-risk and trades a month from your own trades that have an R
-  const ts = live().filter(t => t.r != null), w = ts.filter(t => t.r > 0), l = ts.filter(t => t.r <= 0);
+function myStats(from = '') { // win rate, reward-to-risk and trades a month from your own trades that have an R, from a date you pick
+  const all = live().filter(t => t.tOut >= from), ts = all.filter(t => t.r != null), w = ts.filter(t => t.r > 0), l = ts.filter(t => t.r <= 0);
   if (ts.length < 20 || !w.length || !l.length) return null;
-  const avg = a => a.reduce((x, t) => x + Math.abs(t.r), 0) / a.length, months = new Set(live().slice().sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 400).map(t => t.tOut.slice(0, 7)));
-  const recent = [...months].sort().slice(-6), tpm = live().filter(t => recent.includes(t.tOut.slice(0, 7))).length / (recent.length || 1);
+  const avg = a => a.reduce((x, t) => x + Math.abs(t.r), 0) / a.length, months = [...new Set(all.map(t => t.tOut.slice(0, 7)))].sort();
+  const recent = from ? months : months.slice(-6), tpm = all.filter(t => recent.includes(t.tOut.slice(0, 7))).length / (recent.length || 1);
   return { n: ts.length, wr: Math.round(w.length / ts.length * 1000) / 10, rr: Math.round(avg(w) / avg(l) * 100) / 100, tpm: Math.round(tpm) };
 }
 V.compound = () => {
-  const c = { ...CP0, ...DATA.compound }, { edge, rows } = compound(c), my = myStats();
+  const c = { ...CP0, ...DATA.compound }, { edge, rows } = compound(c), my = myStats(c.from || '');
   const F = [['start', 'Start balance (€)', 100], ['dep', 'Deposit a month (€)', 50], ['risk', 'Risk per trade (%)', .25], ['max', 'Max risk (%)', .25], ['wr', 'Win rate (%)', .1], ['rr', 'Reward : risk (R)', .1], ['tpm', 'Trades a month', 1], ['months', 'Months', 12]];
   const years = []; for (let i = 0; i < rows.length; i += 12) { const a = rows.slice(i, i + 12); years.push({ n: i / 12 + 1, a, start: a[0].start, dep: a.reduce((x, r) => x + r.dep, 0), profit: a.reduce((x, r) => x + r.profit, 0), end: a.at(-1).end }); }
   const end = rows.at(-1)?.end ?? c.start, depAll = c.start + rows.reduce((x, r) => x + r.dep, 0);
@@ -1730,12 +1731,13 @@ V.compound = () => {
     <section class="k-sec"><h3>Per year</h3><div class="k-cpt">${years.map(y => `<div><b>Year ${y.n}</b><span>${money(y.start)} → <b>${money(y.end)}</b></span><small>${money(y.dep)} in · <span class="${cls(y.profit)}">${money(y.profit)} profit</span> · ${y.start + y.dep > 0 ? Math.round(y.profit / (y.start + y.dep) * 100) : 0}%</small></div>`).join('')}</div></section>
     <section class="k-sec"><h3>Per month</h3>${years.map(y => `<details class="k-cpm"${y.n === 1 ? ' open' : ''}><summary>Year ${y.n}</summary><div class="k-cpt">${y.a.map(r => `<div><b>${mo(r.d)}</b><span><b>${money(r.end)}</b></span><small>${r.risk.toFixed(2)}% risk · <span class="${cls(r.profit)}">${money(r.profit)}</span></small></div>`).join('')}</div></details>`).join('')}</section>
     <section class="k-sec"><h3>Your numbers</h3>
-      ${my ? `<button type="button" class="k-btn k-btn--glass" data-cpmy style="margin:0 0 12px">Use my journal: ${my.wr}% won · ${my.rr}R · ${my.tpm} a month</button>` : ''}
+      <div class="k-cpmy"><label class="k-field">Journal trades from<input class="k-input" type="date" data-cpfrom value="${c.from || ''}"></label>${my ? `<button type="button" class="k-btn k-btn--glass" data-cpmy>Use: ${my.wr}% won · ${my.rr}R · ${my.tpm} a month</button>` : '<span class="k-muted" style="font-size:13px">Fewer than 20 trades with an R from this date.</span>'}</div>
       <div class="k-cpin">${F.map(([k, l, st]) => `<label class="k-field">${l}<input class="k-input" type="number" inputmode="decimal" step="${st}" data-cp="${k}" value="${c[k]}"></label>`).join('')}</div>
       <button type="button" class="k-btn k-btn--glass" data-cpreset style="margin-top:8px">Back to the plan's numbers</button></section>`, el => {
     const set = patch => { DATA.compound = { ...c, ...patch }; changed(); render(true); };
     el.querySelectorAll('[data-cp]').forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (isFinite(v) && v >= 0) set({ [i.dataset.cp]: i.dataset.cp === 'months' ? Math.min(120, Math.max(1, Math.round(v))) : v }); });
     el.querySelector('[data-cpmy]')?.addEventListener('click', () => set({ wr: my.wr, rr: my.rr, tpm: my.tpm }));
+    el.querySelector('[data-cpfrom]').onchange = e => set({ from: e.target.value || undefined });
     el.querySelector('[data-cpreset]').onclick = () => { DATA.compound = undefined; changed(); render(true); };
   }];
 };
