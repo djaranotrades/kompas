@@ -841,7 +841,11 @@ function newlyDone(key, ids) { // which ids are new since this device last looke
 
 // ---- shared helpers ----
 let DATA = null, SHA = null;
-const live = () => DATA.trades.filter(t => !t.deleted);
+// ---- accounts: every trade belongs to one (no tag = the first, "main"); Settings picks which one you look at, or all
+const ACCTS = () => DATA.accounts?.length ? DATA.accounts : [{ id: 'main', name: 'Main account' }];
+const curAcct = () => { const a = DATA.settings?.acct; return a && (a === 'all' || ACCTS().some(x => x.id === a)) ? a : ACCTS().length > 1 ? 'all' : ACCTS()[0].id; };
+const acctOf = t => t.acct && ACCTS().some(x => x.id === t.acct) ? t.acct : 'main';
+const live = () => { const a = curAcct(); return DATA.trades.filter(t => !t.deleted && (a === 'all' || acctOf(t) === a)); };
 const dkey = iso => iso.slice(0, 10);
 const ymd = d => d.toLocaleDateString('sv');
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -1090,7 +1094,7 @@ function renderHome(data) {
   $('arcLine').innerHTML = `“${esc(sg.quote[0])}”${sg.quote[1] && sg.quote[1] !== 'Kompas' ? `<span class="arc-by">${esc(sg.quote[1])}</span>` : ''}`;
   const bal = balNow();
   const kpis = [
-    ['Balance', bal == null ? '–' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(DATA.balance.at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${bal !== DATA.balance.v ? ' + later trades' : ''}`, '', 'settings'],
+    [ACCTS().length > 1 ? (curAcct() === 'all' ? 'Balance · all accounts' : 'Balance · ' + esc(ACCTS().find(x => x.id === curAcct()).name)) : 'Balance', bal == null ? '–' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(balAt0().at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${curAcct() !== 'all' && bal !== balAt0().v ? ' + later trades' : ''}`, '', 'settings'],
     ['Month', fmtU(uM), `${month.length} trades`, cls(uM ?? 0), 'calendar'],
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, '', 'trades', 'f:won'],
     ['Plan kept', `${planned}/${month.length}`, planned === month.length ? 'every trade' : 'check the misses', '', 'trades', planned === month.length ? 'f:all' : 'f:off'],
@@ -1501,17 +1505,20 @@ V.goals = () => {
 
 // ---- CSV import: the first journal's engine builds the trades, Kompas keeps your notes ----
 // Raw broker rows live apart from the journal (raw.json in the vault), so a re-import can rebuild trades exactly.
-let RAW = null, RAWSHA = null, LASTIMPORT = null, IMPSUM = '';
-async function loadRaw() {
+let RAW = null, RAWSHA = null, RAWACCT = 'main', LASTIMPORT = null, IMPSUM = '';
+const rawFile = a => a === 'main' ? 'raw.json' : `raw-${a}.json`; // each account keeps its own broker rows, so balances and % never mix
+const impAcct = () => curAcct() === 'all' ? ACCTS()[0].id : curAcct();
+async function loadRaw(a = impAcct()) {
+  if (RAWACCT !== a) { RAW = RAWSHA = null; RAWACCT = a; }
   if (RAW) return RAW;
-  if (DEMO) { try { RAW = JSON.parse(localStorage.getItem('kompas-demo-raw')); } catch {} }
-  else { const r = await api('raw.json'); if (r.ok) { const j = await r.json(); RAWSHA = j.sha; RAW = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); } else if (r.status !== 404) throw new Error(`GitHub said ${r.status}.`); }
+  if (DEMO) { try { RAW = JSON.parse(localStorage.getItem('kompas-demo-' + rawFile(a))); } catch {} }
+  else { const r = await api(rawFile(a)); if (r.ok) { const j = await r.json(); RAWSHA = j.sha; RAW = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); } else if (r.status !== 404) throw new Error(`GitHub said ${r.status}.`); }
   return RAW ||= { fills: [], txn: [], snap: {}, ccy: 'EUR' };
 }
 async function saveRaw() {
   const txt = JSON.stringify(RAW);
-  if (DEMO) { try { localStorage.setItem('kompas-demo-raw', txt); } catch {} return; }
-  RAWSHA = await putFile('raw.json', b64(new TextEncoder().encode(txt)), RAWSHA, 'Broker rows');
+  if (DEMO) { try { localStorage.setItem('kompas-demo-' + rawFile(RAWACCT), txt); } catch {} return; }
+  RAWSHA = await putFile(rawFile(RAWACCT), b64(new TextEncoder().encode(txt)), RAWSHA, 'Broker rows');
 }
 const V1EXIT = { hand: 'hand', stop: 'stop', target: 'target' };
 function fromBuilt(t, balAt) { // same maths as the first journal: R from entry, stop and exit; % of the balance at closing
@@ -1528,7 +1535,7 @@ function fromBuilt(t, balAt) { // same maths as the first journal: R from entry,
 const MINE = ['plan', 'feeling', 'lesson', 'notes', 'mistakes', 'shots', 'star', 'deleted', 'sl', 'tp']; // what you wrote yourself always wins
 async function importFiles(files, out) {
   out.innerHTML = '<p class="k-muted">Reading your files…</p>';
-  const raw = structuredClone(await loadRaw()), lines = [], generic = [], ask = [];
+  const ACC = impAcct(), raw = structuredClone(await loadRaw(ACC)), lines = [], generic = [], ask = [];
   const seenF = new Set(raw.fills.map(V1.fillKey)), seenX = new Set(raw.txn.map(V1.txnKey));
   const seenId = new Set(raw.txn.map(r => r.x + r.id)), symC = Object.fromEntries(raw.txn.filter(r => r.x === 'T' && r.b !== null).map(r => [r.s, r.c])); // newer export: same broker reference = same row; settle currency learned from older files
   let tn = false;
@@ -1556,7 +1563,7 @@ async function importFiles(files, out) {
   let added = 0, updated = 0; const touched = new Set();
   for (const n of built) {
     const cur = byId.get(n.id);
-    if (!cur) { DATA.trades.push(n); added++; touched.add(n.id); continue; }
+    if (!cur) { n.acct = ACC; DATA.trades.push(n); added++; touched.add(n.id); continue; }
     const keep = Object.fromEntries(MINE.filter(k => cur[k] != null).map(k => [k, cur[k]]));
     const next = { ...cur, ...n, ...keep };
     if (keep.sl != null && next.entry != null && next.exitPx != null && next.entry !== keep.sl) next.r = Math.round((next.exitPx - next.entry) * next.dir / Math.abs(next.entry - keep.sl) * 100) / 100;
@@ -1565,7 +1572,7 @@ async function importFiles(files, out) {
   { // newest balance the files know: the broker's running balance or an account export
     const lastB = B.at(-1), acc = raw.snap?.bal != null && raw.snap.acctAt ? { v: raw.snap.bal, at: raw.snap.acctAt } : null;
     let nb = lastB ? { v: lastB.b, at: lastB.t } : null; if (acc && (!nb || acc.at > nb.at)) nb = acc;
-    if (nb && (!DATA.balance || nb.at > DATA.balance.at)) DATA.balance = nb; }
+    if (nb && (!balOf(ACC) || nb.at > balOf(ACC).at)) setBal(ACC, nb); }
   const prevRaw = RAW; RAW = raw;
   try { await saveRaw(); } catch (e) { RAW = prevRaw; DATA.trades = prev; out.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   LASTIMPORT = { prev, prevRaw };
@@ -1588,7 +1595,7 @@ function mapForm(f, p, box) {
   };
 }
 V.add = () => ['Add trades', `
-  <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop trade exports from any broker here. Trade Nation: drop the order history and transaction history together. A layout the app doesn't know yet? You point at the columns once and it remembers. Rows you already have are skipped, and you can undo the last import.</p>
+  <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop trade exports from any broker here. Trade Nation: drop the order history and transaction history together. A layout the app doesn't know yet? You point at the columns once and it remembers. Rows you already have are skipped, and you can undo the last import.${ACCTS().length > 1 ? ` <b>Goes into: ${esc(ACCTS().find(a => a.id === impAcct()).name)}</b> (change it in Settings).` : ''}</p>
     <label class="k-drop" data-drop><input type="file" accept=".csv,text/csv,text/plain" multiple hidden><b>Drop CSV files here</b><span class="k-muted">or tap to choose them</span></label>
     <div data-imp>${IMPSUM}</div></section>
   <section class="k-sec"><h3>By hand</h3>
@@ -1604,7 +1611,7 @@ V.add = () => ['Add trades', `
   el.querySelector('[data-hadd]').onclick = () => {
     const v = k => el.querySelector(`[data-h="${k}"]`).value.trim();
     if (!v('sym') || v('net') === '' || !v('tOut')) return toast('Fill in market, closed and result.');
-    const t = { id: `h-${Date.now()}`, sym: v('sym').toUpperCase(), dir: +v('dir'), tOut: v('tOut'), net: +v('net'), plan: true, exit: null, manual: true };
+    const t = { id: `h-${Date.now()}`, sym: v('sym').toUpperCase(), dir: +v('dir'), tOut: v('tOut'), net: +v('net'), plan: true, exit: null, manual: true, acct: impAcct() };
     DATA.trades.push(t); changed(); go('trade', t.id, true); toast('Trade added. Add your review below.');
   };
 }];
@@ -1613,13 +1620,22 @@ V.add = () => ['Add trades', `
 const local = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} };
 // Account balance: the last balance your broker files gave (or you typed), plus every trade closed after that
 const nowIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
-function balNow() { const b = DATA.balance; if (!b) return null; const at = b.at.slice(0, 16); return Math.round((b.v + DATA.trades.filter(t => !t.del && t.tOut && t.tOut.slice(0, 16) > at).reduce((s, t) => s + (t.net || 0), 0)) * 100) / 100; }
+const balOf = id => id === 'main' ? DATA.balance : DATA.balances?.[id];
+const setBal = (id, b) => { if (id === 'main') DATA.balance = b; else (DATA.balances ||= {})[id] = b; };
+function balOne(id) { const b = balOf(id); if (!b) return null; const at = b.at.slice(0, 16); return Math.round((b.v + DATA.trades.filter(t => !t.deleted && acctOf(t) === id && t.tOut && t.tOut.slice(0, 16) > at).reduce((s, t) => s + (t.net || 0), 0)) * 100) / 100; }
+function balNow() { const a = curAcct(); if (a !== 'all') return balOne(a); const v = ACCTS().map(x => balOne(x.id)).filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) * 100) / 100 : null; }
+const balAt0 = () => { const a = curAcct(); return a === 'all' ? ACCTS().map(x => balOf(x.id)).filter(Boolean).sort((x, y) => y.at.localeCompare(x.at))[0] : balOf(a); };
 V.settings = () => {
   const lay = $('main').dataset.layout, th = local('kompas-tod') || 'auto', mo = local('kompas-motion') || 'auto';
   return ['Settings', `
     <section class="k-sec"><h3>Your journal</h3><label class="k-field">Title<input class="k-input" data-title value="${esc(DATA.settings?.title || 'Kompas')}"></label>
       <label class="k-field">Reviews count from<input class="k-input" type="date" data-rfrom value="${reviewFrom()}" style="max-width:240px"><span class="k-muted" style="font-weight:400">Older trades and weeks still count in all your stats, but they never show up as "needs review".</span></label>
-      <label class="k-field">Account balance now (€)<input class="k-input" type="number" step="0.01" inputmode="decimal" data-bal value="${balNow() ?? ''}" style="max-width:240px"><span class="k-muted" style="font-weight:400">Filled in from your broker files when they have it. Type it here to correct it; trades you close later are added on top.</span></label></section>
+</section>
+    <section class="k-sec"><h3>Accounts</h3>
+      <div class="k-field">Show<div class="k-chips">${ACCTS().length > 1 ? chip('data-acct="all"', 'All accounts', curAcct() === 'all') : ''}${ACCTS().map(a => chip(`data-acct="${a.id}"`, esc(a.name), curAcct() === a.id)).join('')}</div><span class="k-muted" style="font-weight:400">Home, Trades, Calendar, Insights and goals show only this account. New imports go into ${esc(ACCTS().find(a => a.id === impAcct()).name)}.</span></div>
+      ${ACCTS().map(a => `<label class="k-field">Name<input class="k-input" data-aname="${a.id}" value="${esc(a.name)}" style="max-width:320px"></label>`).join('')}
+      <button type="button" class="k-btn k-btn--glass" data-aadd>+ Add account</button>
+      <label class="k-field">Balance now (€)${curAcct() === 'all' ? ' · pick one account first' : ''}<input class="k-input" type="number" step="0.01" inputmode="decimal" data-bal value="${curAcct() === 'all' ? '' : balNow() ?? ''}" style="max-width:240px"${curAcct() === 'all' ? ' disabled' : ''}><span class="k-muted" style="font-weight:400">Filled in from your broker files when they have it. Type it here to correct it; trades you close later are added on top.</span></label></section>
     <section class="k-sec"><h3>Look</h3>
       <div class="k-field">Home layout<div class="k-chips">${chip('data-lay="b"', 'Dashboard left', lay === 'b')}${chip('data-lay="a"', 'Centred', lay === 'a')}</div></div>
       <div class="k-field">Scene and theme<div class="k-chips">${chip('data-th="auto"', 'Follow the time of day', th === 'auto')}${TODS.map(t => chip(`data-th="${t.id}"`, `Always ${t.name.toLowerCase()}`, th === t.id)).join('')}</div></div>
@@ -1629,7 +1645,11 @@ V.settings = () => {
       <div class="row-btns"><button type="button" class="k-btn k-btn--glass" data-backup${DEMO ? ' disabled title="Works in the real app"' : ''}>Download backup (.json)</button>${DEMO ? '<button type="button" class="k-btn k-btn--glass" data-reset>Reset preview data</button>' : '<button type="button" class="k-btn k-btn--glass" data-forget>Forget key on this device</button>'}</div>
       <p class="k-muted" style="margin:0;font-size:13px">${DEMO ? 'This is the preview: changes stay on this device only, and the backup button works once the real app is live.' : `Vault: ${esc(cfg.repo)}. Every change is saved there, and two devices can't silently overwrite each other.`} Import and undo-last-import arrive with the CSV engine in step 3.</p></section>`, el => {
     el.querySelector('[data-rfrom]').onchange = e => { (DATA.settings ||= {}).reviewFrom = e.target.value || undefined; changed(); };
-    el.querySelector('[data-bal]').onchange = e => { const v = parseFloat(e.target.value); if (isFinite(v)) { DATA.balance = { v, at: nowIso() }; changed(); } };
+    el.querySelector('[data-bal]').onchange = e => { const v = parseFloat(e.target.value); if (isFinite(v) && curAcct() !== 'all') { setBal(curAcct(), { v, at: nowIso() }); changed(); renderHome(DATA); } };
+    const keep = () => { if (!DATA.accounts?.length) DATA.accounts = ACCTS().map(a => ({ ...a })); };
+    el.querySelectorAll('[data-acct]').forEach(b => b.onclick = () => { (DATA.settings ||= {}).acct = b.dataset.acct; changed(); renderHome(DATA); render(true); });
+    el.querySelectorAll('[data-aname]').forEach(i => i.onchange = () => { keep(); const a = DATA.accounts.find(x => x.id === i.dataset.aname); a.name = i.value.trim() || a.name; changed(); renderHome(DATA); render(true); });
+    el.querySelector('[data-aadd]').onclick = () => { keep(); const id = 'a' + Date.now().toString(36); DATA.accounts.push({ id, name: `Account ${DATA.accounts.length + 1}` }); (DATA.settings ||= {}).acct = id; changed(); renderHome(DATA); render(true); };
     el.querySelector('[data-title]').oninput = e => { (DATA.settings ||= {}).title = e.target.value; changed(); };
     el.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { $('main').dataset.layout = b.dataset.lay; local('kompas-layout', b.dataset.lay); render(true); });
     el.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { local('kompas-tod', b.dataset.th); applyTod(); render(true); });
