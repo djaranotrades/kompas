@@ -289,6 +289,8 @@ html.no-motion #scene{translate:none}
 .k-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 20px;border:1.5px dashed var(--track);border-radius:var(--radius-md);cursor:pointer;text-align:center;transition:border-color .4s ease,background .4s ease}
 .k-drop:hover,.k-drop.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .k-imp{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.k-imp>div{display:flex;justify-content:space-between;gap:12px}.k-imp p{margin:8px 0 0}
+.k-label a[data-go]{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}.k-label a[data-go]:hover{color:var(--accent)}
+.k-tnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:12px}.k-tnav .k-btn{margin:0}.k-tnav .k-btn[disabled]{opacity:.35;cursor:default}
 .k-map{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;font-size:13px}.k-map p{margin:0 0 10px}.k-map .k-btn{margin-top:4px}
 .arc-by{display:block;margin-top:6px;font-size:13px;letter-spacing:.04em;opacity:.75}
 .k-toast{position:fixed;z-index:30;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 20px;font-size:14px;max-width:calc(100vw - 32px)}
@@ -1143,9 +1145,32 @@ const TITLES = { trades: 'Trades', calendar: 'Calendar', insights: 'Insights', g
 const NAV = ['home', 'trades', 'calendar', 'insights', 'goals'];
 const V = {};
 let stack = [];
+// ---- swipe between trades: the list you opened a trade from (a week, a day, the filtered Trades list) is the order
+let TLIST = [];
+function tradeStep(dir, from = 0) {
+  const top = stack[stack.length - 1]; if (top?.[0] !== 'trade') return;
+  const i = TLIST.indexOf(top[1]), id = TLIST[i + dir], b = $('drawerBody'); if (i < 0 || !id) { b.style.transform = b.style.opacity = ''; return; }
+  const swap = () => { top[1] = id; b.style.transform = b.style.opacity = ''; render(); if (!calm()) b.animate([{ transform: `translateX(${dir * 40}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+  if (calm()) return swap();
+  b.animate([{ transform: `translateX(${from}px)`, opacity: Math.max(.3, 1 - Math.abs(from) / 300) }, { transform: `translateX(${-dir * 40}%)`, opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = e => { e.target.cancel(); swap(); };
+}
+(() => { const b = $('drawerBody'); let sx = null, sy = 0, dx = 0, side = null;
+  const on = () => stack[stack.length - 1]?.[0] === 'trade' && TLIST.length > 1;
+  b.addEventListener('touchstart', e => { sx = on() && !e.target.closest('input,textarea,select,.k-cal') ? e.touches[0].clientX : null; sy = e.touches[0].clientY; dx = 0; side = null; }, { passive: true });
+  b.addEventListener('touchmove', e => { if (sx == null) return; dx = e.touches[0].clientX - sx; const dy = e.touches[0].clientY - sy;
+    if (side == null && Math.abs(dx) + Math.abs(dy) > 8) side = Math.abs(dx) > Math.abs(dy);
+    if (side && !calm()) { b.style.transform = `translateX(${dx}px)`; b.style.opacity = Math.max(.3, 1 - Math.abs(dx) / 300); } }, { passive: true });
+  b.addEventListener('touchend', () => { if (sx == null) return; sx = null; if (!side) return;
+    const i = TLIST.indexOf(stack[stack.length - 1][1]), dir = dx < 0 ? 1 : -1;
+    if (Math.abs(dx) > 60 && TLIST[i + dir]) return tradeStep(dir, dx);
+    b.style.transform = b.style.opacity = ''; if (!calm()) b.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+  addEventListener('keydown', e => { if (on() && !e.target.closest('input,textarea,select') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) tradeStep(e.key === 'ArrowRight' ? 1 : -1); });
+})();
 function render(keepScroll) {
   const [name, arg] = stack[stack.length - 1], body = $('drawerBody'), top = body.scrollTop;
-  const [title, html, after] = V[name](arg);
+  let [title, html, after] = V[name](arg);
+  const ti = name === 'trade' ? TLIST.indexOf(arg) : -1;
+  if (ti >= 0 && TLIST.length > 1) html = `<div class="k-tnav"><button type="button" class="k-btn k-btn--glass icon-btn" data-tnav="-1" aria-label="Previous trade"${ti ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><span class="k-muted">Trade ${ti + 1} of ${TLIST.length} · swipe for the next</span><button type="button" class="k-btn k-btn--glass icon-btn" data-tnav="1" aria-label="Next trade"${ti < TLIST.length - 1 ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>` + html;
   $('drawerTitle').textContent = title; body.innerHTML = html; $('drawerBack').hidden = stack.length < 2;
   after?.(body); body.scrollTop = keepScroll ? top : 0;
 }
@@ -1180,7 +1205,10 @@ const back = () => { stack.pop(); stack.length ? (render(), enter()) : openTab('
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=link][data-go]')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-tab]'); if (a) { e.preventDefault(); openTab(a.dataset.tab); return; }
-  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.arg, $('drawer').dataset.open === 'true'); document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab]').forEach(x => x.dataset.tab === g.dataset.go ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); }
+  const tn = e.target.closest('[data-tnav]'); if (tn) { tradeStep(+tn.dataset.tnav); return; }
+  const g = e.target.closest('[data-go]');
+  if (g?.dataset.go === 'trade') { const sc = g.closest('.k-drawer__body') || g.closest('section') || document; if (!sc.querySelector('.k-tnav')) TLIST = [...new Set([...sc.querySelectorAll(g.classList.contains('k-trade') ? '.k-trade[data-go="trade"]' : '[data-go="trade"]')].map(x => x.dataset.arg))]; }
+  if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.arg, $('drawer').dataset.open === 'true'); document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab]').forEach(x => x.dataset.tab === g.dataset.go ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); }
 });
 $('drawerBack').onclick = back;
 $('drawerClose').onclick = () => openTab('home');
