@@ -1732,7 +1732,6 @@ V.compound = () => {
     <section class="k-sec"><h3>Your numbers</h3>
       ${my ? `<button type="button" class="k-btn k-btn--glass" data-cpmy style="margin:0 0 12px">Use my journal: ${my.wr}% won · ${my.rr}R · ${my.tpm} a month</button>` : ''}
       <div class="k-cpin">${F.map(([k, l, st]) => `<label class="k-field">${l}<input class="k-input" type="number" inputmode="decimal" step="${st}" data-cp="${k}" value="${c[k]}"></label>`).join('')}</div>
-      <p class="k-muted" style="font-size:13px;margin:10px 0 0">Expected value only: every month earns its average, with no losing streaks, so this line runs above real life (your plan's 100,000-run simulation put the two-year middle at about €1.6M with the same start). Each trade risks the month's starting balance. Risk goes up ${c.step}% after a green month, up to your max. The deposit goes in at the start of each month. ${my ? `Journal numbers come from your ${my.n} trades with an R.` : ''}</p>
       <button type="button" class="k-btn k-btn--glass" data-cpreset style="margin-top:8px">Back to the plan's numbers</button></section>`, el => {
     const set = patch => { DATA.compound = { ...c, ...patch }; changed(); render(true); };
     el.querySelectorAll('[data-cp]').forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (isFinite(v) && v >= 0) set({ [i.dataset.cp]: i.dataset.cp === 'months' ? Math.min(120, Math.max(1, Math.round(v))) : v }); });
