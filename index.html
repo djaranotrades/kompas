@@ -305,6 +305,8 @@ html.no-motion #scene{translate:none}
 .k-cpm summary{cursor:pointer;padding:8px 0;font-weight:600}.k-cpm summary::marker{color:var(--ink-muted)}
 .k-cpmy{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 14px}.k-cpmy .k-field{margin:0;font-size:13px;flex:0 1 180px;min-width:0}.k-cpmy .k-input{min-width:0}.k-cpmy .k-btn{margin:0;flex:1 1 auto}
 .k-cpin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.k-cpin .k-field{font-size:13px}
+.k-link{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;cursor:pointer}.k-link:hover{color:var(--accent)}
+.k-listhead{padding:10px 2px 0}.k-listhead b{font:600 20px/24px var(--font-serif)}
 .k-dots{display:flex;justify-content:center;align-items:center;gap:7px;height:14px;margin:-2px 0 8px}.k-dots i,.k-dots button{all:unset;width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.22}.k-dots i{width:16px;border-radius:3px;background:var(--accent);opacity:.9}.k-dots button{cursor:pointer;padding:4px;background-clip:content-box;margin:-4px}.k-dots button:hover{opacity:.5}.k-dots button[disabled]{opacity:.07;cursor:default}
 .k-map{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;font-size:13px}.k-map p{margin:0 0 10px}.k-map .k-btn{margin-top:4px}
 .arc-by{display:block;margin-top:6px;font-size:13px;letter-spacing:.04em;opacity:.75}
@@ -1168,8 +1170,10 @@ const PAGER = {
   day: a => { const ds = [...new Set(live().map(t => dkey(t.tOut)))].sort(); return [ds.filter(d => d < a).at(-1), ds.find(d => d > a)]; },
   review: a => { if (a === 'all') return null; const now = ymd(monOf(new Date())), w = a || now, first = live().reduce((m, t) => t.tOut < m ? t.tOut : m, w);
     const p = ymd(addDays(dayDate(w), -7)), n = ymd(addDays(dayDate(w), 7)); return [p >= ymd(monOf(dayDate(dkey(first)))) ? p : undefined, n <= now ? n : undefined]; },
-  calendar: a => { const ym = a || calYM || ymd(new Date()).slice(0, 7); return [shiftYM(ym, -1), shiftYM(ym, 1)]; }
+  calendar: a => { const ym = a || calYM || ymd(new Date()).slice(0, 7); return [shiftYM(ym, -1), shiftYM(ym, 1)]; },
+  mreview: a => perNb('Month', a), qreview: a => perNb('Quarter', a)
 };
+const perNb = (L, a) => { if (a === 'all') return null; const k = a || PER[L].key(new Date()), p = perStep(L, k, -1), n = perStep(L, k, 1); return [p >= perFirst(L) ? p : undefined, n <= PER[L].key(new Date()) ? n : undefined]; };
 const pageArgs = () => { const [n, a] = stack[stack.length - 1] || []; const r = PAGER[n]?.(a); return r && (r[0] || r[1]) ? r : null; };
 function pageStep(dir, from = 0) {
   const top = stack[stack.length - 1], nb = pageArgs(), id = nb?.[dir > 0 ? 1 : 0], b = $('drawerBody');
@@ -1369,7 +1373,7 @@ V.calendar = ym => {
   const days = Object.values(groupBy(monthTs, t => dkey(t.tOut))).map(sum), mv = usum(monthTs);
   const pill = (label, val, tone) => `<span class="k-pill${tone ? ' k-pill--' + tone : ''}">${label}<b>${val}</b></span>`;
   return ['Calendar', `<div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-cal="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div style="text-align:center"><b>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b></div>
+    <div style="text-align:center"><b class="k-link"${lnk('mreview', calYM)} title="Month review">${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b></div>
     <button class="k-btn k-btn--glass icon-btn" type="button" data-cal="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="k-segrow" style="padding-top:4px"><p class="k-calsum"><b class="${mv == null ? 'k-muted' : cls(mv)}">${fmtU(mv)}</b> · ${monthTs.length ? pct(winRate(monthTs)) : '–'} won · <span class="k-gain">${days.filter(v => v >= 0).length}</span> green <span class="k-loss">${days.filter(v => v < 0).length}</span> red · ${monthTs.length} trades</p>${unitSeg()}</div>
     <div class="k-cal" style="margin-top:12px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => `<div class="k-label k-cal__h">${d}</div>`).join('')}${cells}</div>
@@ -1394,9 +1398,68 @@ V.day = k => {
 
 // Weekly review: the week in short + three questions, saved as you type
 let wkF = 'all';
-const revTabs = (all, right = '') => `<div class="k-segrow"><div class="k-seg" role="group" aria-label="View">${chip('data-rmode="one"', 'Week by week', !all)}${chip('data-rmode="all"', 'All weeks', all)}</div>${right}</div>`;
+const PER = {
+  Month: { key: d => ymd(d).slice(0, 7), range: k => { const [y, m] = k.split('-').map(Number); return [new Date(y, m - 1, 1), new Date(y, m, 1)]; }, label: k => dayDate(k + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), name: 'month', sub: 'Week' },
+  Quarter: { key: d => `${d.getFullYear()}-Q${Math.floor(d.getMonth() / 3) + 1}`, range: k => { const y = +k.slice(0, 4), q = +k.slice(6); return [new Date(y, (q - 1) * 3, 1), new Date(y, q * 3, 1)]; }, label: k => `Q${k.slice(6)} ${k.slice(0, 4)}`, name: 'quarter', sub: 'Month' }
+};
+const perStep = (L, k, n) => { const [a] = PER[L].range(k); return PER[L].key(new Date(a.getFullYear(), a.getMonth() + n * (L === 'Quarter' ? 3 : 1), 1)); };
+const perFirst = L => { const f = live().reduce((m, t) => !m || t.tOut < m ? t.tOut : m, ''); return f ? PER[L].key(dayDate(dkey(f))) : PER[L].key(new Date()); };
+const wkRow = (cls_, label, sub, v, go_, arg, max) => `<button type="button" class="k-wk k-wk--${cls_}" data-go="${go_}" data-arg="${arg}"><span><b>${label}</b><small>${sub}</small></span><div class="k-bar k-bar--${(v ?? 0) >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(v ?? 0) / max * 100}%"></i></div><b class="${v == null ? 'k-muted' : cls(v)}">${fmtU(v)}</b></button>`;
+const tsLine = a => `${a.length} trade${a.length === 1 ? '' : 's'} · ${pct(winRate(a))} won${a.some(t => t.plan != null) ? ` · ${a.filter(t => t.plan === true).length}/${a.length} by plan` : ''}`;
+function perList(L) { // every month or quarter, newest first, with a filter that doubles as the count
+  const P = PER[L], groups = Object.entries(groupBy(live(), t => P.key(dayDate(dkey(t.tOut))))).sort((a, b) => b[0].localeCompare(a[0])).map(([k, a]) => ({ k, a, v: usum(a), e: sum(a) }));
+  const now = P.key(new Date()), cnt = { all: groups.length, gain: groups.filter(g => g.e >= 0).length, loss: groups.filter(g => g.e < 0).length, todo: groups.filter(g => g.k < now && g.k >= P.key(dayDate(reviewFrom())) && !reviewed(g.k)).length };
+  const shown = groups.filter(g => wkF === 'all' || (wkF === 'gain' ? g.e >= 0 : wkF === 'loss' ? g.e < 0 : g.k < now && g.k >= P.key(dayDate(reviewFrom())) && !reviewed(g.k)));
+  const max = Math.max(...shown.map(g => Math.abs(g.v ?? 0))) || 1; let lastY = '';
+  const rows = shown.map(g => (g.k.slice(0, 4) !== lastY ? `<div class="k-month"><span class="k-label">${(lastY = g.k.slice(0, 4))}</span></div>` : '') + wkRow(g.e >= 0 ? 'gain' : 'loss', P.label(g.k) + (reviewed(g.k) ? ' ✎' : ''), tsLine(g.a), g.v, LV[L], g.k, max)).join('');
+  return ['Reviews', `${revTabs(L, unitSeg())}<div class="k-listhead"><b>All ${P.name}s</b></div>
+    <div class="k-seg k-seg--wide" role="group" aria-label="Filter">${Object.entries({ all: 'All', gain: 'Green', loss: 'Red', todo: 'To review' }).map(([k, v]) => chip(`data-wf="${k}"`, `${v}<b>${cnt[k]}</b>`, wkF === k)).join('')}</div>
+    <div class="k-weeks">${rows || `<p class="k-empty">No ${P.name}s match.</p>`}</div>`, el => { bindRev(el); bindUnits(el); el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { wkF = b.dataset.wf; render(true); }); }];
+}
+function perReview(L, k) {
+  if (k === 'all') return perList(L);
+  const P = PER[L]; k ||= P.key(new Date());
+  const [a, b] = P.range(k), ts = between(live(), a, b).sort((x, y) => x.tOut.localeCompare(y.tOut)), pk = perStep(L, k, -1);
+  const r = (DATA.reviews ||= {})[k] ||= {}, prev = DATA.reviews[pk], v = usum(ts);
+  const best = ts.reduce((x, t) => !x || t.net > x.net ? t : x, null), worst = ts.reduce((x, t) => !x || t.net < x.net ? t : x, null);
+  const kept = ts.filter(t => t.plan === true).length, feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
+  const parts = L === 'Month' ? Object.entries(groupBy(ts, t => ymd(monOf(dayDate(dkey(t.tOut)))))).map(([w, x]) => { const e = addDays(dayDate(w), 6); return [`${dayDate(w).getDate()} ${dayDate(w).toLocaleDateString('en-GB', { month: 'short' })} – ${e.getDate()} ${e.toLocaleDateString('en-GB', { month: 'short' })}${reviewed(w) ? ' ✎' : ''}`, x, 'review', w]; })
+    : Object.entries(groupBy(ts, t => dkey(t.tOut).slice(0, 7))).map(([m, x]) => [PER.Month.label(m) + (reviewed(m) ? ' ✎' : ''), x, 'mreview', m]);
+  const max = Math.max(...parts.map(([, x]) => Math.abs(usum(x) ?? 0))) || 1;
+  const Q = [['good', 'What went well?'], ['bad', 'What went wrong, and what did you learn?'], ['focus', `Your one focus for next ${P.name}`]];
+  return ['Reviews', `${revTabs(L, unitSeg())}
+    <div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-pg="-1" aria-label="Previous ${P.name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div style="text-align:center"><b>${P.label(k)}</b><div class="k-muted" style="font-size:13px">${reviewed(k) ? 'Review written ✎' : 'Not reviewed yet'} · <a href="#" data-rall class="k-link">All ${P.name}s</a></div></div>
+      <button class="k-btn k-btn--glass icon-btn" type="button" data-pg="1" aria-label="Next ${P.name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    ${prev?.focus ? `<div class="k-glass" style="padding:12px 16px;margin-bottom:8px"><span class="k-label">Your focus for this ${P.name}</span><div>${esc(prev.focus)}</div></div>` : ''}
+    <div class="k-stats">
+      <div class="k-glass kpi"><span class="k-label">Result</span><b class="${v == null ? 'k-muted' : cls(v)}">${fmtU(v)}</b><small>${ts.length} trades</small></div>
+      <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' : '–'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">By plan</span><b>${ts.some(t => t.plan != null) ? `${kept}/${ts.length}` : '–'}</b><small>${!ts.some(t => t.plan != null) ? 'not tagged' : kept === ts.length ? 'every trade' : 'check the misses'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">Feeling · mistake</span><b style="font-size:20px">${esc(feel || '–')}</b><small>${esc(mis || 'no mistakes tagged')}</small></div>
+    </div>
+    ${parts.length ? `<section class="k-sec"><div class="k-label">${P.sub === 'Week' ? 'Week by week' : 'Month by month'}</div><div class="k-weeks">${parts.map(([l, x, g, arg]) => wkRow(sum(x) >= 0 ? 'gain' : 'loss', l, tsLine(x), usum(x), g, arg, max)).join('')}</div></section>` : ''}
+    ${best ? `<div class="bw" style="margin-top:14px"><div${lnk('trade', best.id)}><div class="k-label">Best trade</div><b class="k-gain">${eur(best.net)}</b><span>${esc(best.sym)} · ${fmtDay(best.tOut)}</span></div><div${lnk('trade', worst.id)}><div class="k-label">Hardest trade</div><b class="${cls(worst.net)}">${eur(worst.net)}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div></div>` : ''}
+    <section class="k-sec">${Q.map(([q, t]) => `<label class="k-field">${t}<textarea class="k-input" data-rq="${q}">${esc(r[q] || '')}</textarea></label>`).join('')}<div class="row-btns" style="align-items:center;margin-top:6px"><button type="button" class="k-btn" data-rsave>Save and close</button><span class="k-muted" style="font-size:12px">Also saved as you type.</span></div></section>
+    ${ts.length ? `<details class="k-cpm"><summary>All ${ts.length} trades this ${P.name}</summary>${ts.map(row).join('')}</details>` : `<p class="k-empty">No trades this ${P.name}.</p>`}`, el => {
+    bindRev(el); bindUnits(el);
+    el.querySelectorAll('[data-rq]').forEach(x => x.oninput = () => { r[x.dataset.rq] = x.value; changed(); });
+    el.querySelector('[data-rsave]').onclick = async e => {
+      e.currentTarget.disabled = true; e.currentTarget.textContent = 'Saving…'; clearTimeout(changed.t); changed.t = 0;
+      if (await saveNow()) { toast('Review saved'); openTab('home'); } else { e.currentTarget.disabled = false; e.currentTarget.textContent = 'Save and close'; }
+    };
+  }];
+}
+V.mreview = k => perReview('Month', k);
+V.qreview = k => perReview('Quarter', k);
+// Reviews come in three sizes; the same segment switches between them, "All …" opens the list of that size
+const LV = { Week: 'review', Month: 'mreview', Quarter: 'qreview' };
+const revTabs = (level, right = '') => `<div class="k-segrow"><div class="k-seg" role="group" aria-label="Review size">${Object.keys(LV).map(l => chip(`data-rlev="${l}"`, l, level === l)).join('')}</div>${right}</div>`;
 const unitSeg = () => `<div class="k-seg" role="group" aria-label="Show results in">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div>`;
-const bindRev = el => el.querySelectorAll('[data-rmode]').forEach(b => b.onclick = () => { stack[stack.length - 1][1] = b.dataset.rmode === 'all' ? 'all' : undefined; render(); });
+const bindRev = el => {
+  el.querySelectorAll('[data-rlev]').forEach(b => b.onclick = () => { const top = stack[stack.length - 1], all = top[1] === 'all'; stack[stack.length - 1] = [LV[b.dataset.rlev], all ? 'all' : undefined]; render(); });
+  el.querySelectorAll('[data-rall]').forEach(b => b.onclick = e => { e.preventDefault(); go(stack[stack.length - 1][0], 'all', true); });
+};
 function weeksList() {
   const ts = live(), F = { all: 'All', gain: 'Green weeks', loss: 'Red weeks', todo: 'Not reviewed' };
   const weeks = Object.entries(groupBy(ts, t => ymd(monOf(t.tOut)))).sort((a, b) => b[0].localeCompare(a[0])).map(([k, a]) => ({ k, a, v: usum(a), e: sum(a) }));
@@ -1412,7 +1475,8 @@ function weeksList() {
       <div class="k-bar k-bar--${(w.v ?? 0) >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(w.v ?? 0) / max * 100}%"></i></div><b class="${w.v == null ? 'k-muted' : cls(w.v)}">${fmtU(w.v)}</b></button>`;
   }).join('');
   const cnt = { all: weeks.length, gain: g, loss: weeks.length - g, todo: weeks.filter(w => w.k >= reviewMon() && w.k < ymd(monOf(new Date())) && !reviewed(w.k)).length };
-  return ['Weekly review', `${revTabs(true, unitSeg())}
+  return ['Reviews', `${revTabs('Week', unitSeg())}
+    <div class="k-listhead"><b>All weeks</b></div>
     <div class="k-seg k-seg--wide" role="group" aria-label="Filter weeks">${Object.entries({ all: 'All', gain: 'Green', loss: 'Red', todo: 'To review' }).map(([k, v]) => chip(`data-wf="${k}"`, `${v}<b>${cnt[k]}</b>`, wkF === k)).join('')}</div>
     <div class="k-weeks">${rows || `<p class="k-empty">${wkF === 'todo' ? `Nothing to review. Reviews count from ${dayDate(reviewFrom()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'No weeks match.'}</p>`}</div>`, el => {
     bindRev(el); bindUnits(el);
@@ -1429,9 +1493,9 @@ V.review = mon => {
   const kept = ts.filter(t => t.plan === true).length, feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
   const end = addDays(a, 6), title = `${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${end.getDate()} ${end.toLocaleDateString('en-GB', { month: 'short' })}`;
   const Q = [['good', 'What went well?'], ['bad', 'What went wrong, and what did you learn?'], ['focus', 'Your one focus for next week']];
-  return ['Weekly review', `${revTabs(false, unitSeg())}
+  return ['Reviews', `${revTabs('Week', unitSeg())}
     <div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-wk="-7" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <div style="text-align:center"><b>${title}</b><div class="k-muted" style="font-size:13px">${reviewed(mon) ? 'Review written ✎' : 'Not reviewed yet'}</div></div>
+      <div style="text-align:center"><b>${title}</b><div class="k-muted" style="font-size:13px">${reviewed(mon) ? 'Review written ✎' : 'Not reviewed yet'} · <a href="#" data-rall class="k-link">All weeks</a></div></div>
       <button class="k-btn k-btn--glass icon-btn" type="button" data-wk="7" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
     ${prev?.focus ? `<div class="k-glass" style="padding:14px 18px;margin-bottom:8px"><span class="k-label">Your focus for this week</span><div>${esc(prev.focus)}</div></div>` : ''}
     <div class="k-stats">
@@ -1748,7 +1812,7 @@ V.compound = () => {
     el.querySelector('[data-cpreset]').onclick = () => { DATA.compound = undefined; changed(); render(true); };
   }];
 };
-V.more = () => ['More', `<div style="display:flex;flex-direction:column;gap:10px;padding-top:12px">${[['calendar', 'Calendar'], ['insights', 'Insights'], ['review', 'Weekly review'], ['compound', 'Compound plan'], ['settings', 'Settings']].map(([k, n]) => `<button type="button" class="k-btn k-btn--glass" data-go="${k}" style="justify-content:flex-start">${n}</button>`).join('')}</div>`];
+V.more = () => ['More', `<div style="display:flex;flex-direction:column;gap:10px;padding-top:12px">${[['calendar', 'Calendar'], ['insights', 'Insights'], ['review', 'Reviews'], ['compound', 'Compound plan'], ['settings', 'Settings']].map(([k, n]) => `<button type="button" class="k-btn k-btn--glass" data-go="${k}" style="justify-content:flex-start">${n}</button>`).join('')}</div>`];
 
 function applyTod() { const f = local('kompas-tod'); const t = TODS.find(x => x.id === f); paint.manual = !!t; tod = t || todNow(); paint(); }
 function applyMotion() { document.documentElement.classList.toggle('no-motion', local('kompas-motion') === 'off'); }
