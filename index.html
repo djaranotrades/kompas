@@ -963,13 +963,21 @@ const GOAL_TYPES = {
 };
 const pkey = (level, d = new Date()) => level + ':' + ymd(period(level, d)[0]);
 const isDone = (g, d) => g.done === true || g.done === pkey(g.level, d); // old 'true' = this period only (fixed on open)
-function goalState(g, d = new Date()) {
-  const [a, b] = period(g.level, d), ts = between(live(), a, b), T = +g.target || 0;
-  if (g.type === 'result') return [sum(ts) / T, `${eur(sum(ts))} of €${T}`];
+// € goals shown in % or R: % against the balance when the period began, R against what 1R cost you lately (median € per R)
+function perR() { const v = live().filter(t => t.r && Math.abs(t.r) >= .3).sort((a, b) => b.tOut.localeCompare(a.tOut)).slice(0, 60).map(t => Math.abs(t.net / t.r)).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : null; }
+function goalConv(a, u = unit) {
+  if (u === 'pct') { const b = balNow(); if (b == null) return null; const b0 = b - sum(live().filter(t => t.tOut >= ymd(a))); return b0 > 0 ? v => (v < 0 ? '−' : '') + (Math.abs(v) / b0 * 100).toFixed(1) + '%' : null; }
+  if (u === 'r') { const k = perR(); return k ? v => (v < 0 ? '−' : '') + (Math.abs(v) / k).toFixed(1) + 'R' : null; }
+  return null;
+}
+const goalText = g => { const f = (g.type === 'result' || g.type === 'maxDayLoss') && goalConv(period(g.level)[0]); return f ? g.text.replace(/[+\u2212-]?\u2060?€\s?[\d.,]+/, m => (/^[\u2212-]/.test(m) ? '−' : /^\+/.test(m) ? '+' : '') + f(+g.target || 0)) : g.text; };
+function goalState(g, d = new Date(), u = unit) {
+  const [a, b] = period(g.level, d), ts = between(live(), a, b), T = +g.target || 0, f = goalConv(a, u);
+  if (g.type === 'result') return [sum(ts) / T, f ? `${(sum(ts) > 0 ? '+' : '') + f(sum(ts))} of ${f(T)}` : `${eur(sum(ts))} of €${T}`];
   if (g.type === 'winrate') return [winRate(ts) * 100 / T, `${pct(winRate(ts))} of ${T}%`];
   if (g.type === 'plan') { const tg = ts.filter(t => t.plan != null), k = tg.filter(t => t.plan).length; return [tg.length ? k / tg.length * 100 / T : 0, `${k}/${tg.length} tagged trades by plan`]; }
   if (g.type === 'maxTrades') return [ts.length / T, `${ts.length} of max ${T}`, true];
-  if (g.type === 'maxDayLoss') { const w = Math.min(0, ...Object.values(groupBy(ts, t => dkey(t.tOut))).map(sum)); return [-w / T, `worst day ${eur(w)} · limit €${T}`, true]; }
+  if (g.type === 'maxDayLoss') { const w = Math.min(0, ...Object.values(groupBy(ts, t => dkey(t.tOut))).map(sum)); return [-w / T, f ? `worst day ${f(w)} · limit ${f(T)}` : `worst day ${eur(w)} · limit €${T}`, true]; }
   if (g.type === 'review') { let n = 0, w = 0; for (let m = monOf(a); m < b && m <= d; m = addDays(m, 7)) { w++; if (reviewed(ymd(m))) n++; } const goal = g.level === 'Week' ? 1 : (T || w); return [n / goal, `${n} of ${goal} done`]; }
   if (g.type === 'balance') { const v = balNow(); return [v == null ? 0 : v / T, v == null ? 'set your balance in Settings' : `€${Math.round(v)} of €${T}`]; } // ponytail: today's balance, also for a finished period
   if (g.type === 'manual') return [isDone(g, d) ? 1 : 0, isDone(g, d) ? 'done' : 'not yet'];
@@ -986,7 +994,7 @@ function logGoals() {
     const [lv, d0] = k.split(':'), [, end] = period(lv, dayDate(d0));
     if (L[k] || end > new Date()) return;
     const d = new Date(end - 1);
-    L[k] = G.filter(g => g.for === k).map(g => { const [p, label, limit] = goalState(g, d); return { text: g.text, label, p: Math.round(p * 100) / 100, hit: limit ? p <= 1 : p >= 1 }; });
+    L[k] = G.filter(g => g.for === k).map(g => { const [p, label, limit] = goalState(g, d, 'eur'); return { text: g.text, label, p: Math.round(p * 100) / 100, hit: limit ? p <= 1 : p >= 1 }; });
     added++;
   });
   if (added) changed(false);
@@ -1141,7 +1149,7 @@ function renderHome(data) {
   const GL = activeGoals(), NEED = needGoals(), MAXG = NEED.length ? 3 : 4; // Home shows 4 goals at most, the rest lives in the Goals tab
   $('goals').innerHTML = GL.slice(0, MAXG).map(g => {
     const [p, detail, limit] = goalState(g), w = Math.max(0, Math.min(1, p));
-    return `<div class="goal"${lnk('goals')}><div class="goal-top"><span><b>${esc(g.level)}</b> · ${esc(priv(g.text))}</span><span>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</span></div><div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div><small class="goal-sub">${esc(priv(detail || 'Set by hand'))}</small></div>`;
+    return `<div class="goal"${lnk('goals')}><div class="goal-top"><span><b>${esc(g.level)}</b> · ${esc(priv(goalText(g)))}</span><span>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</span></div><div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div><small class="goal-sub">${esc(priv(detail || 'Set by hand'))}</small></div>`;
   }).join('') + (GL.length > MAXG ? `<a class="goal-more" href="#" data-tab="goals">+${GL.length - MAXG} more goal${GL.length - MAXG > 1 ? 's' : ''}</a>` : '') + (NEED.length ? `<a class="goal-more goal-new" href="#" data-tab="goals">New ${NEED.map(l => l.toLowerCase()).join(', ')}: set your goals →</a>` : '');
   const B = badges(); $('badges').innerHTML = B.map(badgeEl).join('');
   if (!renderHome.done) { renderHome.done = true; document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 2600); countUp($('kpis')); }
@@ -1211,7 +1219,7 @@ function render(keepScroll) {
   let [title, html, after] = V[name](arg);
   const nb = pageArgs(); if (nb) html = pageDots(nb) + html;
   $('drawerTitle').textContent = title; body.innerHTML = html;
-  const du = $('drawerUnits'); du.innerHTML = stack.at(-1)?.[0] === 'goals' ? eyeBtn() : ['settings', 'add', 'compound'].includes(stack.at(-1)?.[0]) ? '' : unitSeg(); bindUnits(du); // one €/%/R switch for every page $('drawerBack').hidden = stack.length < 2;
+  const du = $('drawerUnits'); du.innerHTML = stack.at(-1)?.[0] === 'goals' ? `<div class="k-drawer__tools">${eyeBtn()}${unitSeg()}</div>` : ['settings', 'add', 'compound'].includes(stack.at(-1)?.[0]) ? '' : unitSeg(); bindUnits(du); // one €/%/R switch for every page $('drawerBack').hidden = stack.length < 2;
   after?.(body); body.scrollTop = keepScroll ? top : 0;
 }
 addEventListener('pointermove', e => {
@@ -1620,7 +1628,7 @@ V.goals = () => {
   const goal = (g, i) => {
     if (editGoal === i) return form(g, i);
     const [p, label, limit] = goalState(g), w = Math.max(0, Math.min(1, p));
-    return `<div class="k-goal"><div class="goal-top"><span><b>${esc(priv(g.text))}</b><small class="k-muted" style="display:block;font-size:12px">${esc(priv(label || 'set by hand'))}${limit ? (p > 1 ? ' · over the limit' : ' · within the limit') : ''}</small></span>
+    return `<div class="k-goal"><div class="goal-top"><span><b>${esc(priv(goalText(g)))}</b><small class="k-muted" style="display:block;font-size:12px">${esc(priv(label || 'set by hand'))}${limit ? (p > 1 ? ' · over the limit' : ' · within the limit') : ''}</small></span>
       <span class="row-btns">${g.type === 'manual' ? `<button type="button" class="k-btn k-btn--chip k-mini" data-gtick="${i}" aria-pressed="${isDone(g, new Date())}">${isDone(g, new Date()) ? 'Done ✓' : 'Tick off'}</button>` : `<b>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</b>`}<button type="button" class="k-btn k-btn--glass k-mini" data-gedit="${i}">Edit</button></span></div>
       <div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-label="${esc(priv(g.text))}" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div></div>`;
   };
