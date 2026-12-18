@@ -426,7 +426,7 @@ html.no-motion #fx{display:none}
       <div id="trades"></div>
     </section>
     <section class="a-goals k-glass card rise" style="animation-delay:.24s" aria-label="Goals">
-      <h2>Your goals <a href="#" data-tab="goals">All goals</a></h2>
+      <h2>Your goals <span id="goalsEye"></span><a href="#" data-tab="goals">All goals</a></h2>
       <div id="goals"></div>
       <div class="badges" id="badges" data-go="goals" role="link" tabindex="0" aria-label="Badges, open Goals"></div>
     </section>
@@ -880,6 +880,10 @@ const between = (ts, a, b) => ts.filter(t => { const d = new Date(t.tOut); retur
 const winRate = a => a.length ? a.filter(t => t.net > 0).length / a.length : 0;
 const avgAbs = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
 const avgU = a => { const v = a.map(uval).filter(x => x != null); return v.length ? v.reduce((s, x) => s + Math.abs(x), 0) / v.length : 0; };
+// Private amounts: one eye (Balance tile, Your goals, Goals page) hides € amounts, remembered per device
+const hidM = () => localStorage.getItem('kompas-hidebal') === '1';
+const priv = s => hidM() ? String(s).replace(/[+\u2212-]?\u2060?€\s?[\d.,]+/g, '€ •••') : s;
+const eyeBtn = () => { const h = hidM(); return `<button type="button" class="k-eye" data-hidebal aria-label="${h ? 'Show' : 'Hide'} amounts" aria-pressed="${h}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${h ? '<path d="M3 3l18 18"/>' : ''}</svg></button>`; };
 const fmtTU = t => uval(t) == null ? eur(t.net) : fmtU(uval(t)); // one trade in the chosen unit; € when it has no R/% (no stop)
 const cls = v => v >= 0 ? 'k-gain' : 'k-loss';
 const groupBy = (a, f) => a.reduce((m, x) => ((m[f(x)] ||= []).push(x), m), {});
@@ -1121,8 +1125,8 @@ function renderHome(data) {
   $('monthLabel').textContent = `Q${sg.q} · Week ${sg.wk} · ${now.toLocaleDateString('en-GB', { month: 'long' })}, ${daysLeft} days left`;
   $('arcTitle').textContent = sg.title;
   $('arcLine').innerHTML = `“${esc(sg.quote[0])}”${sg.quote[1] && sg.quote[1] !== 'Kompas' ? `<span class="arc-by">${esc(sg.quote[1])}</span>` : ''}`;
-  const bal = balNow(), hid = localStorage.getItem('kompas-hidebal') === '1';
-  const eye = `<button type="button" class="k-eye" data-hidebal aria-label="${hid ? 'Show' : 'Hide'} balance" aria-pressed="${hid}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hid ? '<path d="M3 3l18 18"/>' : ''}</svg></button>`;
+  const bal = balNow(), hid = hidM();
+  const eye = eyeBtn(); $('goalsEye').innerHTML = eye;
   const kpis = [
     [(ACCTS().length > 1 ? (curAcct() === 'all' ? 'Balance · all accounts' : 'Balance · ' + esc(ACCTS().find(x => x.id === curAcct()).name)) : 'Balance') + eye, bal == null ? '–' : hid ? '€ ••••••' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(balAt0().at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${curAcct() !== 'all' && bal !== balAt0().v ? ' + later trades' : ''}`, '', 'settings'],
     ['Month', fmtU(uM), `${month.length} trades`, cls(uM ?? 0), 'calendar'],
@@ -1132,13 +1136,12 @@ function renderHome(data) {
     ['Win vs loss', avgU(losses) ? (avgU(wins) / avgU(losses)).toFixed(1) + '×' : '–', `avg ${fmtU(avgU(wins)).replace(/^[+\u2212]\u2060?/, '')} vs ${fmtU(avgU(losses)).replace(/^[+\u2212]\u2060?/, '')}`, '', 'insights']
   ];
   $('kpis').innerHTML = kpis.map(([k, v, sub, c, to, arg]) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('');
-  $('kpis').querySelector('[data-hidebal]').onclick = e => { e.stopPropagation(); localStorage.setItem('kompas-hidebal', hid ? '0' : '1'); renderHome(DATA); };
   renderOverview(month, now);
   $('insList').innerHTML = insightsFor(month, 'this month').slice(0, 4).map(([v, t, to, arg]) => `<div class="ins-item"${to ? lnk(to, arg) : ''}><b>${v}</b>${t}</div>`).join('');
   const GL = activeGoals(), NEED = needGoals(), MAXG = NEED.length ? 3 : 4; // Home shows 4 goals at most, the rest lives in the Goals tab
   $('goals').innerHTML = GL.slice(0, MAXG).map(g => {
     const [p, detail, limit] = goalState(g), w = Math.max(0, Math.min(1, p));
-    return `<div class="goal"${lnk('goals')}><div class="goal-top"><span><b>${esc(g.level)}</b> · ${esc(g.text)}</span><span>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</span></div><div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div><small class="goal-sub">${esc(detail || 'Set by hand')}</small></div>`;
+    return `<div class="goal"${lnk('goals')}><div class="goal-top"><span><b>${esc(g.level)}</b> · ${esc(priv(g.text))}</span><span>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</span></div><div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div><small class="goal-sub">${esc(priv(detail || 'Set by hand'))}</small></div>`;
   }).join('') + (GL.length > MAXG ? `<a class="goal-more" href="#" data-tab="goals">+${GL.length - MAXG} more goal${GL.length - MAXG > 1 ? 's' : ''}</a>` : '') + (NEED.length ? `<a class="goal-more goal-new" href="#" data-tab="goals">New ${NEED.map(l => l.toLowerCase()).join(', ')}: set your goals →</a>` : '');
   const B = badges(); $('badges').innerHTML = B.map(badgeEl).join('');
   if (!renderHome.done) { renderHome.done = true; document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 2600); countUp($('kpis')); }
@@ -1208,7 +1211,7 @@ function render(keepScroll) {
   let [title, html, after] = V[name](arg);
   const nb = pageArgs(); if (nb) html = pageDots(nb) + html;
   $('drawerTitle').textContent = title; body.innerHTML = html;
-  const du = $('drawerUnits'); du.innerHTML = ['settings', 'add', 'compound', 'goals'].includes(stack.at(-1)?.[0]) ? '' : unitSeg(); bindUnits(du); // one €/%/R switch for every page $('drawerBack').hidden = stack.length < 2;
+  const du = $('drawerUnits'); du.innerHTML = stack.at(-1)?.[0] === 'goals' ? eyeBtn() : ['settings', 'add', 'compound'].includes(stack.at(-1)?.[0]) ? '' : unitSeg(); bindUnits(du); // one €/%/R switch for every page $('drawerBack').hidden = stack.length < 2;
   after?.(body); body.scrollTop = keepScroll ? top : 0;
 }
 addEventListener('pointermove', e => {
@@ -1241,6 +1244,7 @@ function openTab(tab) {
 const back = () => { stack.pop(); stack.length ? (render(), enter()) : openTab('home'); };
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=link][data-go]')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-hidebal]')) { e.preventDefault(); e.stopPropagation(); localStorage.setItem('kompas-hidebal', hidM() ? '0' : '1'); renderHome(DATA); if (stack.length) render(true); return; }
   const a = e.target.closest('[data-tab]'); if (a) { e.preventDefault(); openTab(a.dataset.tab); return; }
   const pg = e.target.closest('[data-pg]'); if (pg) { pageStep(+pg.dataset.pg); return; }
   const g = e.target.closest('[data-go]');
@@ -1601,7 +1605,7 @@ function goalHistory() { // finished weeks, months, quarters and years, newest f
     return lv === 'Week' ? `Week ${isoWeek(a)[1]} · ${f({ day: 'numeric', month: 'short' })} – ${addDays(a, 6).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : lv === 'Month' ? f({ month: 'long', year: 'numeric' }) : lv === 'Quarter' ? `Q${Math.floor(a.getMonth() / 3) + 1} ${a.getFullYear()}` : `${a.getFullYear()}`; };
   const card = k => { const gs = L[k], n = gs.filter(g => g.hit).length;
     const [lv, d0] = k.split(':'), to = lv === 'Week' ? lnk('review', d0) : lv === 'Month' ? lnk('calendar', d0.slice(0, 7)) : '';
-    return `<div class="k-glass k-past"${to}><div class="goal-top"><b>${name(k)}</b><span class="k-muted">${n} of ${gs.length} reached</span></div>${gs.map(g => `<div class="goal-top k-past__row"><span>${esc(g.text)}<small class="k-muted">${esc(g.label || '')}</small></span><span class="${g.hit ? 'k-gain' : 'k-loss'}">${g.hit ? 'Reached ✓' : 'Missed'}</span></div>`).join('')}</div>`; };
+    return `<div class="k-glass k-past"${to}><div class="goal-top"><b>${name(k)}</b><span class="k-muted">${n} of ${gs.length} reached</span></div>${gs.map(g => `<div class="goal-top k-past__row"><span>${esc(priv(g.text))}<small class="k-muted">${esc(priv(g.label || ''))}</small></span><span class="${g.hit ? 'k-gain' : 'k-loss'}">${g.hit ? 'Reached ✓' : 'Missed'}</span></div>`).join('')}</div>`; };
   return `<section class="k-sec"><h3>Finished goals</h3><p class="k-muted" style="margin:-4px 0 14px">When a week, month, quarter or year ends, how each goal went is kept here for good.</p>
     ${keys.length ? keys.slice(0, goalHistory.all ? 1e9 : 6).map(card).join('') + (keys.length > 6 && !goalHistory.all ? `<button type="button" class="k-btn k-btn--glass k-mini" data-gpast>Show all ${keys.length}</button>` : '') : '<p class="k-empty">Nothing finished yet. On Monday you will see how this week went.</p>'}</section>`;
 }
@@ -1616,9 +1620,9 @@ V.goals = () => {
   const goal = (g, i) => {
     if (editGoal === i) return form(g, i);
     const [p, label, limit] = goalState(g), w = Math.max(0, Math.min(1, p));
-    return `<div class="k-goal"><div class="goal-top"><span><b>${esc(g.text)}</b><small class="k-muted" style="display:block;font-size:12px">${esc(label || 'set by hand')}${limit ? (p > 1 ? ' · over the limit' : ' · within the limit') : ''}</small></span>
+    return `<div class="k-goal"><div class="goal-top"><span><b>${esc(priv(g.text))}</b><small class="k-muted" style="display:block;font-size:12px">${esc(priv(label || 'set by hand'))}${limit ? (p > 1 ? ' · over the limit' : ' · within the limit') : ''}</small></span>
       <span class="row-btns">${g.type === 'manual' ? `<button type="button" class="k-btn k-btn--chip k-mini" data-gtick="${i}" aria-pressed="${isDone(g, new Date())}">${isDone(g, new Date()) ? 'Done ✓' : 'Tick off'}</button>` : `<b>${limit ? (p > 1 ? 'Over' : 'On track') : pct(Math.max(0, p))}</b>`}<button type="button" class="k-btn k-btn--glass k-mini" data-gedit="${i}">Edit</button></span></div>
-      <div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-label="${esc(g.text)}" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div></div>`;
+      <div class="k-bar${limit && p > 1 ? ' k-bar--loss' : ''}" role="progressbar" aria-label="${esc(priv(g.text))}" aria-valuenow="${Math.round(w * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${w * 100}%"></i></div></div>`;
   };
   return ['Goals', `
     ${L.map(l => { const k = pkey(l), gs = G.list.map((g, i) => [g, i]).filter(([g]) => g.for === k), prev = G.list.filter(g => g.for === pkey(l, addDays(period(l)[0], -1))); const [a, b] = period(l); return `<section class="k-sec"><h3>${l} <span class="k-muted" style="font:500 13px var(--font-sans)">${a.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${addDays(b, -1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></h3>${gs.length ? gs.map(([g, i]) => goal(g, i)).join('') : `<div class="k-newgoal"><p>No goals for this ${l.toLowerCase()} yet.</p><div class="row-btns"><button type="button" class="k-btn k-mini" data-gaddl="${l}">+ Set a ${l.toLowerCase()} goal</button>${prev.length ? `<button type="button" class="k-btn k-btn--glass k-mini" data-grepeat="${l}">Repeat last ${l.toLowerCase()}'s ${prev.length > 1 ? prev.length + ' goals' : 'goal'}</button>` : ''}</div></div>`}</section>`; }).join('')}
