@@ -1279,16 +1279,47 @@ async function shotUrl(src) {
   if (shotCache[src]) return shotCache[src];
   const r = await api(src, true); return r.ok ? (shotCache[src] = URL.createObjectURL(await r.blob())) : '';
 }
-async function addShots(t, files) {
+async function addShots(t, files, tag = '', quiet) {
   for (const f of [...files].filter(f => f.type.startsWith('image/'))) {
     const img = await createImageBitmap(f), k = Math.min(1, 1600 / img.width), c = document.createElement('canvas');
     c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     const url = c.toDataURL('image/jpeg', .82);
     let src = url;
-    if (!DEMO) { src = `shots/${t.id.replace(/[^\w-]/g, '_')}-${Date.now()}.jpg`; try { await putFile(src, url.split(',')[1], null, 'Screenshot'); shotCache[src] = url; } catch (e) { toast(e.message); continue; } }
+    if (!DEMO) { src = `shots/${t.id.replace(/[^\w-]/g, '_')}-${Date.now()}${tag && '-' + tag}.jpg`; try { await putFile(src, url.split(',')[1], null, 'Screenshot'); shotCache[src] = url; } catch (e) { toast(e.message); continue; } }
     (t.shots ||= []).push(src); if (t.star == null) t.star = 0;
   }
-  changed(false); render(true);
+  if (!quiet) { changed(false); render(true); }
+}
+// Screenshots named like TradingView saves them (GBPCAD_2026-12-18_21-30-37_ba139.png) link themselves:
+// same market, the newest trade opened before the picture, taken at most 14 days after it closed.
+const shotTag = n => n.replace(/\.\w+$/, '').replace(/[^\w-]/g, '_');
+function shotTrade(name) {
+  const m = /^(?:[A-Z0-9]+[_:])?([A-Z0-9.!]+?)_(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})/i.exec(name); if (!m) return null;
+  const sym = m[1].replace(/[^A-Z0-9]/gi, '').toUpperCase(), at = `${m[2]}T${m[3]}:${m[4]}`, late = ymd(addDays(dayDate(m[2]), -14));
+  return live().filter(t => t.sym.replace(/[^A-Z0-9]/gi, '').toUpperCase() === sym && (t.tIn || t.tOut) <= at && t.tOut >= late)
+    .sort((a, b) => (b.tIn || b.tOut).localeCompare(a.tIn || a.tOut))[0] || null;
+}
+async function linkShots(files) {
+  const done = [], wait = [], have = DATA.trades.flatMap(t => t.shots || []).join('|');
+  for (const f of files) {
+    if (!/\.(png|jpe?g|webp)$/i.test(f.name)) continue;
+    const tag = shotTag(f.name); if (have.includes('-' + tag + '.jpg')) continue;
+    const t = shotTrade(f.name); if (!t) { wait.push(f.name); continue; }
+    await addShots(t, [f], tag, true); done.push([f.name, t]);
+  }
+  if (done.length) changed(false);
+  return { done, wait };
+}
+const shotSum = ({ done, wait }) => (done.length ? `<p>${done.length} screenshot${done.length > 1 ? 's' : ''} linked: ${done.map(([n, t]) => `<a href="#" class="k-link"${lnk('trade', t.id)}>${esc(t.sym)} · ${fmtDay(t.tOut)}</a>`).join(', ')}.</p>` : '') +
+  (wait.length ? `<p class="k-muted">${wait.length} not linked yet: no matching closed trade (${wait.map(esc).join(', ')}). They link once that trade is imported.</p>` : '') + (done.length || wait.length ? '' : '<p class="k-muted">No new screenshots.</p>');
+// A chosen screenshot folder (Chrome/Edge on a computer) is remembered on this device and checked each time the app opens
+const idb = (mode, fn) => new Promise((ok, no) => { const o = indexedDB.open('kompas', 1); o.onupgradeneeded = () => o.result.createObjectStore('kv'); o.onsuccess = () => { const r = fn(o.result.transaction('kv', mode).objectStore('kv')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }; o.onerror = () => no(o.error); });
+const shotDir = { get: () => idb('readonly', s => s.get('shotDir')).catch(() => null), set: h => idb('readwrite', s => s.put(h, 'shotDir')) };
+async function scanShotDir(ask) {
+  const h = await shotDir.get(); if (!h) return null;
+  const q = { mode: 'read' }; if (await h.queryPermission(q) !== 'granted' && !(ask && await h.requestPermission(q) === 'granted')) return null;
+  const files = []; for await (const e of h.values()) if (e.kind === 'file') files.push(await e.getFile());
+  return linkShots(files);
 }
 V.trade = id => {
   const t = DATA.trades.find(x => x.id === id);
@@ -1700,16 +1731,30 @@ V.add = () => ['Add trades', `
   <section class="k-sec"><h3>From a CSV</h3><p class="k-muted" style="margin:0 0 12px">Drop trade exports from any broker here. Trade Nation: drop the order history and transaction history together. A layout the app doesn't know yet? You point at the columns once and it remembers. Rows you already have are skipped, and you can undo the last import.${ACCTS().length > 1 ? ` <b>Goes into: ${esc(ACCTS().find(a => a.id === impAcct()).name)}</b> (change it in Settings).` : ''}</p>
     <label class="k-drop" data-drop><input type="file" accept=".csv,text/csv,text/plain" multiple hidden><b>Drop CSV files here</b><span class="k-muted">or tap to choose them</span></label>
     <div data-imp>${IMPSUM}</div></section>
+  <section class="k-sec"><h3>Screenshots</h3><p class="k-muted" style="margin:0 0 12px">Drop chart screenshots here and each one finds its own trade by market and time, as long as the file name is the way TradingView saves it (GBPCAD_2026-12-18_21-30-37.png).${'showDirectoryPicker' in window ? ' Or pick your screenshot folder once: this computer then links new ones each time you open the app.' : ''}</p>
+    <label class="k-drop" data-sdrop><input type="file" accept="image/*" multiple hidden><b>Drop screenshots here</b><span class="k-muted">or tap to choose them</span></label>
+    ${'showDirectoryPicker' in window ? '<div class="k-chips" style="margin-top:10px"><button type="button" class="k-btn k-btn--glass" data-sdir>Pick screenshot folder</button><button type="button" class="k-btn k-btn--glass" data-sscan>Check folder now</button></div>' : ''}
+    <div data-ssum></div></section>
   <section class="k-sec"><h3>By hand</h3>
     <div class="k-grid2"><label class="k-field">Market<input class="k-input" data-h="sym" placeholder="EURUSD"></label>
     <label class="k-field">Direction<select class="k-input" data-h="dir"><option value="1">Long</option><option value="-1">Short</option></select></label>
     <label class="k-field">Closed<input class="k-input" type="datetime-local" data-h="tOut" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16)}"></label>
     <label class="k-field">Result (€)<input class="k-input" type="number" step="0.01" data-h="net" placeholder="12.50"></label></div>
     <button type="button" class="k-btn" data-hadd>Add trade</button></section>`, el => {
-  const dz = el.querySelector('[data-drop]'), inp = dz.querySelector('input'), go = fs => fs?.length && importFiles([...fs], el.querySelector('[data-imp]'));
+  const dz = el.querySelector('[data-drop]'), inp = dz.querySelector('input'), go = async fs => { if (!fs?.length) return; await importFiles([...fs], el.querySelector('[data-imp]')); const r = await scanShotDir().catch(() => null); if (r?.done.length) el.querySelector('[data-ssum]').innerHTML = shotSum(r); };
   inp.onchange = () => { go(inp.files); inp.value = ''; };
   dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on');
   dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); go(e.dataTransfer.files); };
+  const sd = el.querySelector('[data-sdrop]'), si = sd.querySelector('input'), sum = el.querySelector('[data-ssum]');
+  const put = r => { sum.innerHTML = r ? shotSum(r) : '<p class="k-muted">No folder picked yet, or no access.</p>'; };
+  const sgo = async fs => { if (!fs?.length) return; sum.innerHTML = '<p class="k-muted">Linking…</p>'; put(await linkShots([...fs])); };
+  si.onchange = () => { sgo(si.files); si.value = ''; };
+  sd.ondragover = e => { e.preventDefault(); sd.classList.add('on'); }; sd.ondragleave = () => sd.classList.remove('on');
+  sd.ondrop = e => { e.preventDefault(); sd.classList.remove('on'); sgo(e.dataTransfer.files); };
+  const pick = el.querySelector('[data-sdir]'); if (pick) {
+    pick.onclick = async () => { try { const h = await showDirectoryPicker({ id: 'kompas-shots' }); await shotDir.set(h); sum.innerHTML = '<p class="k-muted">Linking…</p>'; put(await scanShotDir(true)); } catch (e) { if (e.name !== 'AbortError') toast(e.message); } };
+    el.querySelector('[data-sscan]').onclick = async () => { sum.innerHTML = '<p class="k-muted">Checking…</p>'; put(await scanShotDir(true)); };
+  }
   el.querySelector('[data-hadd]').onclick = () => {
     const v = k => el.querySelector(`[data-h="${k}"]`).value.trim();
     if (!v('sym') || v('net') === '' || !v('tOut')) return toast('Fill in market, closed and result.');
@@ -1830,6 +1875,7 @@ async function openApp(data) {
   data.goals ||= { list: [] };
   $('lock').hidden = true; $('app').hidden = false;
   await loadPics(); if (ARTS['fox-sleep']) { document.documentElement.style.setProperty('--fox-sleep', `url("${ARTS['fox-sleep']}")`); document.documentElement.classList.add('has-fox'); } DATA = data; logGoals(); renderHome(data); applyTod();
+  if (!DEMO) setTimeout(async () => { const r = await scanShotDir().catch(() => null); if (r?.done.length) { toast(`${r.done.length} new screenshot${r.done.length > 1 ? 's' : ''} linked to ${r.done.map(([, t]) => t.sym).join(", ")}.`); if (stack.length) render(true); } }, 2500);
 }
 
 // ---- stay in step with other devices: fetch again when the app comes back into view, and every 5 minutes ----
