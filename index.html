@@ -806,7 +806,7 @@ function renderOverview(month, now) {
   const dots = daily.map((ts, i) => {
     if (!ts.length) return '';
     const [x, y] = P[i + 1], g = (usum(ts) ?? sum(ts)) >= 0;
-    return `<circle data-go="day" data-arg="${dkey(ts[0].tOut)}" cx="${x}" cy="${y}" r="16" fill="transparent"/><circle data-go="day" data-arg="${dkey(ts[0].tOut)}" cx="${x}" cy="${y}" r="5.5" fill="${g ? 'var(--gain)' : 'var(--glass-strong)'}" stroke="${g ? 'var(--glass-strong)' : 'var(--loss)'}" stroke-width="2.5"><title>${fmtDay(ts[0].tOut)} · ${eur(sum(ts))}</title></circle>`;
+    return `<circle data-go="day" data-arg="${dkey(ts[0].tOut)}" cx="${x}" cy="${y}" r="16" fill="transparent"/><circle data-go="day" data-arg="${dkey(ts[0].tOut)}" cx="${x}" cy="${y}" r="5.5" fill="${g ? 'var(--gain)' : 'var(--glass-strong)'}" stroke="${g ? 'var(--glass-strong)' : 'var(--loss)'}" stroke-width="2.5"><title>${fmtDay(ts[0].tOut)} · ${fmtU(usum(ts))}</title></circle>`;
   }).join('');
   $('chart').innerHTML = `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     <line x1="0" x2="600" y1="${z}" y2="${z}" stroke="var(--track)" stroke-width="1.5" stroke-dasharray="4 6"/>
@@ -877,6 +877,8 @@ const dayDate = k => new Date(k + 'T12:00');
 const between = (ts, a, b) => ts.filter(t => { const d = new Date(t.tOut); return d >= a && d < b; });
 const winRate = a => a.length ? a.filter(t => t.net > 0).length / a.length : 0;
 const avgAbs = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
+const avgU = a => { const v = a.map(uval).filter(x => x != null); return v.length ? v.reduce((s, x) => s + Math.abs(x), 0) / v.length : 0; };
+const fmtTU = t => uval(t) == null ? eur(t.net) : fmtU(uval(t)); // one trade in the chosen unit; € when it has no R/% (no stop)
 const cls = v => v >= 0 ? 'k-gain' : 'k-loss';
 const groupBy = (a, f) => a.reduce((m, x) => ((m[f(x)] ||= []).push(x), m), {});
 const most = a => { const c = groupBy(a, x => x); return Object.entries(c).sort((x, y) => y[1].length - x[1].length)[0]?.[0]; };
@@ -894,7 +896,7 @@ const MOODS = ['Calm', 'Focused', 'Tired', 'Stressed', 'Happy'];
 const EXITS = { '': 'Not known', stop: 'Stop loss', target: 'Target', hand: 'By hand' };
 const lnk = (name, arg) => ` data-go="${name}"${arg != null ? ` data-arg="${esc(String(arg))}"` : ''} role="link" tabindex="0"`; // anything that opens a page
 const chip = (attrs, label, on) => `<button type="button" class="k-btn k-btn--chip" ${attrs} aria-pressed="${!!on}">${label}</button>`;
-const row = t => `<button type="button" class="k-trade" data-go="trade" data-arg="${esc(t.id)}"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}${t.shots?.length ? '<span class="k-tag">' + t.shots.length + ' shot' + (t.shots.length > 1 ? 's' : '') + '</span>' : ''}<small>${fmtDay(t.tOut)} · ${t.tOut.slice(11, 16)}${t.exit === 'hand' ? ' · closed by hand' : ''}${t.plan === false ? ' · off plan' : ''}${t.feeling ? ' · ' + esc(t.feeling) : ''}</small></span><b class="${cls(t.net)}">${uval(t) == null ? eur(t.net) : fmtU(uval(t))}</b></button>`;
+const row = t => `<button type="button" class="k-trade" data-go="trade" data-arg="${esc(t.id)}"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}${t.shots?.length ? '<span class="k-tag">' + t.shots.length + ' shot' + (t.shots.length > 1 ? 's' : '') + '</span>' : ''}<small>${fmtDay(t.tOut)} · ${t.tOut.slice(11, 16)}${t.exit === 'hand' ? ' · closed by hand' : ''}${t.plan === false ? ' · off plan' : ''}${t.feeling ? ' · ' + esc(t.feeling) : ''}</small></span><b class="${cls(t.net)}">${fmtTU(t)}</b></button>`;
 
 // ---- units: € always; % = result / balance before the close; R = result in risk units (needs the first stop)
 const UNITS = { eur: '€', pct: '%', r: 'R' };
@@ -1124,7 +1126,7 @@ function renderHome(data) {
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, '', 'trades', 'f:won'],
     ['Plan kept', `${planned}/${month.length}`, planned === month.length ? 'every trade' : 'check the misses', '', 'trades', planned === month.length ? 'f:all' : 'f:off'],
     ['This week', fmtU(uW), `${week.length} trades`, cls(uW ?? 0), 'review'],
-    ['Win vs loss', avgAbs(losses) ? (avgAbs(wins) / avgAbs(losses)).toFixed(1) + '×' : '–', `avg ${eur(avgAbs(wins)).slice(1)} vs ${eur(avgAbs(losses)).slice(1)}`, '', 'insights']
+    ['Win vs loss', avgU(losses) ? (avgU(wins) / avgU(losses)).toFixed(1) + '×' : '–', `avg ${fmtU(avgU(wins)).replace(/^[+\u2212]\u2060?/, '')} vs ${fmtU(avgU(losses)).replace(/^[+\u2212]\u2060?/, '')}`, '', 'insights']
   ];
   $('kpis').innerHTML = kpis.map(([k, v, sub, c, to, arg]) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('');
   $('kpis').querySelector('[data-hidebal]').onclick = e => { e.stopPropagation(); localStorage.setItem('kompas-hidebal', hid ? '0' : '1'); renderHome(DATA); };
@@ -1148,19 +1150,19 @@ function renderHome(data) {
 function insightsFor(ts, when) {
   const out = [], wins = ts.filter(t => t.net > 0), losses = ts.filter(t => t.net < 0);
   if (!ts.length) return [['–', `No closed trades ${when} yet.`]];
-  if (losses.length && wins.length) { const r = avgAbs(wins) / avgAbs(losses); out.push([`${r.toFixed(1)}×`, r >= 1 ? `Your average win is ${r.toFixed(1)} times your average loss. Winners run, losers stay small.` : `Your average loss is bigger than your average win. Let winners run a little longer.`, 'trades', 'f:lost']); }
-  const byDay = Object.entries(groupBy(ts, t => dkey(t.tOut))).map(([d, a]) => [d, sum(a)]).sort((a, b) => b[1] - a[1]);
-  if (byDay[0]) out.push([eur(byDay[0][1]), `Best day ${when}: ${fmtDay(byDay[0][0] + 'T12:00')}.`, 'day', byDay[0][0]]);
-  const bySym = Object.entries(groupBy(ts, t => t.sym)).map(([s, a]) => [s, sum(a), a.length]).sort((a, b) => b[1] - a[1]);
-  if (bySym[0]) out.push([esc(bySym[0][0]), `Your strongest market ${when}, ${eur(bySym[0][1])} over ${bySym[0][2]} trade${bySym[0][2] > 1 ? 's' : ''}.`, 'trades', 'q:' + bySym[0][0]]);
+  if (losses.length && wins.length) { const r = avgU(wins) / avgU(losses); out.push([`${r.toFixed(1)}×`, r >= 1 ? `Your average win is ${r.toFixed(1)} times your average loss. Winners run, losers stay small.` : `Your average loss is bigger than your average win. Let winners run a little longer.`, 'trades', 'f:lost']); }
+  const byDay = Object.entries(groupBy(ts, t => dkey(t.tOut))).map(([d, a]) => [d, usum(a) ?? -1e9]).sort((a, b) => b[1] - a[1]);
+  if (byDay[0]) out.push([fmtU(byDay[0][1]), `Best day ${when}: ${fmtDay(byDay[0][0] + 'T12:00')}.`, 'day', byDay[0][0]]);
+  const bySym = Object.entries(groupBy(ts, t => t.sym)).map(([s, a]) => [s, usum(a) ?? -1e9, a.length]).sort((a, b) => b[1] - a[1]);
+  if (bySym[0]) out.push([esc(bySym[0][0]), `Your strongest market ${when}, ${fmtU(bySym[0][1])} over ${bySym[0][2]} trade${bySym[0][2] > 1 ? 's' : ''}.`, 'trades', 'q:' + bySym[0][0]]);
   const tagged = ts.filter(t => t.plan != null), kept = tagged.filter(t => t.plan).length;
-  if (tagged.length) out.push([`${kept}/${tagged.length}`, kept === tagged.length ? 'Every trade you tagged followed your plan. That is the real win.' : `${tagged.length - kept} trade${tagged.length - kept > 1 ? 's' : ''} broke the plan, together ${eur(sum(tagged.filter(t => t.plan === false)))}. Look at those first.`, 'trades', kept === tagged.length ? 'f:all' : 'f:off']);
+  if (tagged.length) out.push([`${kept}/${tagged.length}`, kept === tagged.length ? 'Every trade you tagged followed your plan. That is the real win.' : `${tagged.length - kept} trade${tagged.length - kept > 1 ? 's' : ''} broke the plan, together ${fmtU(usum(tagged.filter(t => t.plan === false)))}. Look at those first.`, 'trades', kept === tagged.length ? 'f:all' : 'f:off']);
   const worst = bySym[bySym.length - 1];
-  if (bySym.length > 2 && worst[1] < 0) out.push([esc(worst[0]), `Your hardest market ${when}, ${eur(worst[1])}. Worth a closer look.`, 'trades', 'q:' + worst[0]]);
+  if (bySym.length > 2 && worst[1] < 0) out.push([esc(worst[0]), `Your hardest market ${when}, ${fmtU(worst[1])}. Worth a closer look.`, 'trades', 'q:' + worst[0]]);
   const hand = ts.filter(t => t.exit === 'hand');
-  if (hand.length >= 2) out.push([eur(sum(hand)), `${hand.length} trades closed by hand. Together they made ${eur(sum(hand))}.`, 'insights']);
+  if (hand.length >= 2) out.push([fmtU(usum(hand)), `${hand.length} trades closed by hand. Together they made ${fmtU(usum(hand))}.`, 'insights']);
   const feel = ts.filter(t => t.feeling);
-  if (feel.length >= 3) { const g = Object.entries(groupBy(feel, t => t.feeling)).map(([f, a]) => [f, sum(a) / a.length]).sort((a, b) => b[1] - a[1]); out.push([esc(g[0][0]), `You trade best when you feel ${g[0][0].toLowerCase()}: ${eur(g[0][1])} per trade.`, 'trades', 'q:' + g[0][0]]); }
+  if (feel.length >= 3) { const g = Object.entries(groupBy(feel, t => t.feeling)).map(([f, a]) => [f, (usum(a) ?? 0) / a.length]).sort((a, b) => b[1] - a[1]); out.push([esc(g[0][0]), `You trade best when you feel ${g[0][0].toLowerCase()}: ${fmtU(g[0][1])} per trade.`, 'trades', 'q:' + g[0][0]]); }
   return out;
 }
 
@@ -1262,8 +1264,8 @@ V.trades = arg => { // arg: 'f:won' picks a filter, 'q:EURUSD' searches
       const ts = live().filter(t => ok(t) && (!q || [t.sym, t.feeling, t.notes, t.lesson, ...(t.mistakes || [])].join(' ').toLowerCase().includes(q))).sort((a, b) => b.tOut.localeCompare(a.tOut));
       const days = Object.entries(groupBy(ts, t => dkey(t.tOut)));
       const del = DATA.trades.filter(t => t.deleted);
-      el.querySelector('[data-list]').innerHTML = (days.length ? days.map(([d, a]) => `<div class="k-dayh k-dayh--${sum(a) >= 0 ? 'gain' : 'loss'}"${lnk('day', d)}><span>${dayDate(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) })}<small>${a.length} trade${a.length > 1 ? 's' : ''} · ${a.filter(t => t.net > 0).length} won</small></span><b class="${cls(sum(a))}">${eur(sum(a))}</b></div>${a.map(row).join('')}`).join('') : '<p class="k-empty">No trades match.</p>')
-        + (del.length ? `<section class="k-sec" style="margin-top:24px"><div class="k-label">Deleted trades</div>${del.map(t => `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)} · ${eur(t.net)}</small></span><button class="k-btn k-btn--glass k-mini" type="button" data-restore="${esc(t.id)}">Restore</button></div>`).join('')}</section>` : '');
+      el.querySelector('[data-list]').innerHTML = (days.length ? days.map(([d, a]) => `<div class="k-dayh k-dayh--${sum(a) >= 0 ? 'gain' : 'loss'}"${lnk('day', d)}><span>${dayDate(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) })}<small>${a.length} trade${a.length > 1 ? 's' : ''} · ${a.filter(t => t.net > 0).length} won</small></span><b class="${cls(usum(a) ?? 0)}">${fmtU(usum(a))}</b></div>${a.map(row).join('')}`).join('') : '<p class="k-empty">No trades match.</p>')
+        + (del.length ? `<section class="k-sec" style="margin-top:24px"><div class="k-label">Deleted trades</div>${del.map(t => `<div class="k-trade"><span><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'}<small>${fmtDay(t.tOut)} · ${fmtTU(t)}</small></span><button class="k-btn k-btn--glass k-mini" type="button" data-restore="${esc(t.id)}">Restore</button></div>`).join('')}</section>` : '');
       el.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => { DATA.trades.find(t => t.id === b.dataset.restore).deleted = false; changed(); list(); });
     };
     el.querySelector('[data-q]').oninput = e => { tf.q = e.target.value; list(); };
@@ -1327,7 +1329,7 @@ V.trade = id => {
   const set = (f, v, on) => chip(`data-set="${f}" data-v="${esc(String(v))}"`, v === true ? 'Yes' : v === false ? 'No' : esc(String(v)), on);
   const extra = [['Opened', t.tIn?.replace('T', ' ')], ['Entry', t.entry], ['Exit price', t.exitPx], ['First stop', t.sl], ['Target', t.tp], ['R', t.r != null ? (+t.r).toFixed(2) + 'R' : null], ['Funding', t.funding != null ? eur(t.funding) : null], ['Size', t.qty]].filter(x => x[1] != null && x[1] !== '');
   return ['Trade', `
-    <div class="k-headrow"><div><div class="k-label">${t.dir > 0 ? 'Long' : 'Short'} · <a href="#"${lnk('day', dkey(t.tOut))}>${fmtDay(t.tOut)}</a> · ${t.tOut.slice(11, 16)}</div><div class="k-big">${esc(t.sym)}</div></div><b class="k-big ${cls(t.net)}">${eur(t.net)}</b></div>
+    <div class="k-headrow"><div><div class="k-label">${t.dir > 0 ? 'Long' : 'Short'} · <a href="#"${lnk('day', dkey(t.tOut))}>${fmtDay(t.tOut)}</a> · ${t.tOut.slice(11, 16)}</div><div class="k-big">${esc(t.sym)}</div></div><b class="k-big ${cls(t.net)}">${fmtTU(t)}</b></div>
     <section class="k-sec"><h3>Your review</h3>
       <div class="k-field">Followed your plan?<div class="k-chips">${set('plan', true, t.plan === true)}${set('plan', false, t.plan === false)}</div></div>
       <div class="k-field">How did you feel?<div class="k-chips">${FEELINGS.map(f => set('feeling', f, t.feeling === f)).join('')}</div></div>
@@ -1424,7 +1426,7 @@ V.day = k => {
   const d = (DATA.days ||= {})[k] ||= {}, ts = live().filter(t => t.tOut.startsWith(k));
   const opened = live().filter(t => t.tIn?.startsWith(k) && !t.tOut.startsWith(k));
   return [fmtDay(k + 'T12:00'), `
-    <div class="k-headrow"><div><div class="k-label">${ts.length} trade${ts.length === 1 ? '' : 's'} closed · <a href="#"${lnk('review', ymd(monOf(dayDate(k))))}>Week review</a></div><div class="k-big">${dayDate(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>${ts.length ? `<b class="k-big ${cls(sum(ts))}">${eur(sum(ts))}</b>` : ''}</div>
+    <div class="k-headrow"><div><div class="k-label">${ts.length} trade${ts.length === 1 ? '' : 's'} closed · <a href="#"${lnk('review', ymd(monOf(dayDate(k))))}>Week review</a></div><div class="k-big">${dayDate(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>${ts.length ? `<b class="k-big ${cls(usum(ts) ?? 0)}">${fmtU(usum(ts))}</b>` : ''}</div>
     <section class="k-sec"><div class="k-field">How was your day?<div class="k-chips">${MOODS.map(x => chip(`data-mood="${x}"`, x, d.mood === x)).join('')}</div></div>
       <label class="k-field">Notes<textarea class="k-input" data-dnote placeholder="News, sleep, what you noticed…">${esc(d.notes || '')}</textarea></label></section>
     <section class="k-sec"><div class="k-label">Closed this day</div>${ts.length ? ts.map(row).join('') : '<p class="k-empty">No trades closed this day.</p>'}
@@ -1570,15 +1572,15 @@ V.insights = () => {
   ];
   const brk = ([name, f]) => {
     const m = {}; ts.forEach(t => [].concat(f(t) ?? []).forEach(k => (m[k] ||= []).push(t)));
-    const rows = Object.entries(m).map(([k, a]) => [k, a, sum(a)]).sort((a, b) => b[2] - a[2]);
+    const rows = Object.entries(m).map(([k, a]) => [k, a, usum(a) ?? 0]).sort((a, b) => b[2] - a[2]);
     if (!rows.length) return `<section class="k-sec"><h3>${name}</h3><p class="k-muted" style="margin:0;font-size:14px">Fills once your trades are tagged.</p></section>`;
     const max = Math.max(...rows.map(r => Math.abs(r[2]))) || 1;
-    return `<section class="k-sec"><h3>${name}</h3><div class="k-brk">${rows.map(([k, a, v]) => `<div class="k-brk__row"${({ Market: 1, Feeling: 1, Mistakes: 1 })[name] ? lnk('trades', 'q:' + k) : name === 'Plan' && k === 'Off plan' ? lnk('trades', 'f:off') : ''}><span>${esc(k)}<small>${a.length} trade${a.length > 1 ? 's' : ''} · ${pct(winRate(a))} won</small></span><div class="k-bar k-bar--${v >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(v) / max * 100}%"></i></div><b class="${cls(v)}">${eur(v)}</b></div>`).join('')}</div></section>`;
+    return `<section class="k-sec"><h3>${name}</h3><div class="k-brk">${rows.map(([k, a, v]) => `<div class="k-brk__row"${({ Market: 1, Feeling: 1, Mistakes: 1 })[name] ? lnk('trades', 'q:' + k) : name === 'Plan' && k === 'Off plan' ? lnk('trades', 'f:off') : ''}><span>${esc(k)}<small>${a.length} trade${a.length > 1 ? 's' : ''} · ${pct(winRate(a))} won</small></span><div class="k-bar k-bar--${v >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(v) / max * 100}%"></i></div><b class="${cls(v)}">${fmtU(v)}</b></div>`).join('')}</div></section>`;
   };
   return ['Insights', `<div class="k-seg k-seg--wide" role="group" aria-label="Period">${Object.entries(P).map(([k, v]) => chip(`data-p="${k}"`, v.replace('This m', 'M').replace('This q', 'Q').replace('This y', 'Y'), insP === k)).join('')}</div>
     <section class="k-sec"><h3>What stands out</h3><div class="ins-list">${insightsFor(ts, when).map(([v, t, to, arg]) => `<div class="ins-item"${to && to !== 'insights' ? lnk(to, arg) : ''}><b>${v}</b>${t}</div>`).join('')}</div></section>
     <div class="k-stats" style="padding-top:6px">
-      <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(sum(ts))}">${eur(sum(ts))}</b><small>${ts.length} trades</small></div>
+      <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(usum(ts) ?? 0)}">${fmtU(usum(ts))}</b><small>${ts.length} trades</small></div>
       <div class="k-glass kpi"><span class="k-label">Win rate</span><b>${ts.length ? pct(winRate(ts)) : '–'}</b><small>${ts.filter(t => t.net > 0).length} won</small></div>
       <div class="k-glass kpi"><span class="k-label">Profit factor</span><b>${(() => { const l = -sum(ts.filter(t => t.net < 0)); return l ? (sum(ts.filter(t => t.net > 0)) / l).toFixed(2) : '–'; })()}</b><small>won € ÷ lost €</small></div>
     </div>
