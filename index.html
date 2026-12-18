@@ -972,10 +972,11 @@ function goalState(g, d = new Date()) {
   return [g.progress || 0, ''];
 }
 // ---- goals belong to one week, month, quarter or year (g.for). When it ends, each result is written down for good ----
-const LEVELS = ['Week', 'Month', 'Quarter', 'Year'];
+const LEVELS = ['Week', 'Month', 'Quarter', 'Year'], byLevel = (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level); // goals always read week → year
 const activeGoals = () => (DATA.goals?.list || []).filter(g => g.for === pkey(g.level));
 function logGoals() {
   const G = DATA.goals?.list || [], L = DATA.goalLog ||= {}; let added = 0;
+  if (G.some((g, i) => i && byLevel(G[i - 1], g) > 0)) { G.sort(byLevel); added++; }
   G.forEach(g => { if (!g.for) { g.for = pkey(g.level); added++; } if (g.done === true) g.done = g.for; delete g.since; const m = !g.type && /€\s*([\d.,]+)\s*balance/i.exec(g.text || ''); if (m) { g.type = 'balance'; g.target = +m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'); delete g.progress; added++; } });
   [...new Set(G.map(g => g.for))].forEach(k => {
     const [lv, d0] = k.split(':'), [, end] = period(lv, dayDate(d0));
@@ -1636,7 +1637,7 @@ V.goals = () => {
     el.querySelectorAll('[data-gsave]').forEach(b => b.onclick = () => {
       const f = b.closest('[data-form]'), v = k => f.querySelector(`[data-g="${k}"]`).value, i = +b.dataset.gsave;
       const g = { ...(i >= 0 ? G.list[i] : {}), level: v('level'), type: v('type'), target: v('target') === '' ? null : +v('target'), text: v('text').trim() || GOAL_TYPES[v('type')][0] };
-      delete g.progress; if (i < 0 || g.level !== G.list[i].level) g.for = pkey(g.level); i >= 0 ? (G.list[i] = g) : G.list.push(g); editGoal = null; changed(); render(true);
+      delete g.progress; if (i < 0 || g.level !== G.list[i].level) g.for = pkey(g.level); i >= 0 ? (G.list[i] = g) : G.list.push(g); G.list.sort(byLevel); editGoal = null; changed(); render(true);
     });
   }];
 };
