@@ -305,6 +305,7 @@ html.no-motion #scene{translate:none}
 .k-cpm summary{cursor:pointer;padding:8px 0;font-weight:600}.k-cpm summary::marker{color:var(--ink-muted)}
 .k-cpmy{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 14px}.k-cpmy .k-field{margin:0;font-size:13px;flex:0 1 180px;min-width:0}.k-cpmy .k-input{min-width:0}.k-cpmy .k-btn{margin:0;flex:1 1 auto}
 .k-cpin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.k-cpin .k-field{font-size:13px}
+.k-drawer__tools{display:flex;align-items:center;gap:8px}#drawerUnits:empty{display:none}
 .k-eye{border:0;background:none;color:inherit;opacity:.55;padding:2px 4px;margin:-2px 0 -2px 4px;vertical-align:middle;cursor:pointer;border-radius:var(--radius-pill)}.k-eye:hover{opacity:1;color:var(--accent)}.k-eye svg{display:block}
 .k-link{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;cursor:pointer}.k-link:hover{color:var(--accent)}
 .k-listhead{padding:10px 2px 0}.k-listhead b{font:600 20px/24px var(--font-serif)}
@@ -444,6 +445,7 @@ html.no-motion #fx{display:none}
       <button class="k-btn k-btn--glass icon-btn" type="button" id="drawerBack" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
       <h2 id="drawerTitle"></h2>
       <div class="k-drawer__tools">
+        <div id="drawerUnits"></div>
         <button class="k-btn k-btn--glass icon-btn k-drawer__full" type="button" id="drawerFull" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         <button class="k-btn k-btn--glass icon-btn" type="button" id="drawerClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
@@ -1204,7 +1206,8 @@ function render(keepScroll) {
   const [name, arg] = stack[stack.length - 1], body = $('drawerBody'), top = body.scrollTop;
   let [title, html, after] = V[name](arg);
   const nb = pageArgs(); if (nb) html = pageDots(nb) + html;
-  $('drawerTitle').textContent = title; body.innerHTML = html; $('drawerBack').hidden = stack.length < 2;
+  $('drawerTitle').textContent = title; body.innerHTML = html;
+  const du = $('drawerUnits'); du.innerHTML = ['settings', 'add', 'compound', 'goals'].includes(stack.at(-1)?.[0]) ? '' : unitSeg(); bindUnits(du); // one €/%/R switch for every page $('drawerBack').hidden = stack.length < 2;
   after?.(body); body.scrollTop = keepScroll ? top : 0;
 }
 addEventListener('pointermove', e => {
@@ -1329,7 +1332,7 @@ V.trade = id => {
   const set = (f, v, on) => chip(`data-set="${f}" data-v="${esc(String(v))}"`, v === true ? 'Yes' : v === false ? 'No' : esc(String(v)), on);
   const extra = [['Opened', t.tIn?.replace('T', ' ')], ['Entry', t.entry], ['Exit price', t.exitPx], ['First stop', t.sl], ['Target', t.tp], ['R', t.r != null ? (+t.r).toFixed(2) + 'R' : null], ['Funding', t.funding != null ? eur(t.funding) : null], ['Size', t.qty]].filter(x => x[1] != null && x[1] !== '');
   return ['Trade', `
-    <div class="k-headrow"><div><div class="k-label">${t.dir > 0 ? 'Long' : 'Short'} · <a href="#"${lnk('day', dkey(t.tOut))}>${fmtDay(t.tOut)}</a> · ${t.tOut.slice(11, 16)}</div><div class="k-big">${esc(t.sym)}</div></div><b class="k-big ${cls(t.net)}">${fmtTU(t)}</b></div>
+    <div class="k-headrow"><div><div class="k-label">${t.dir > 0 ? 'Long' : 'Short'} · <a href="#"${lnk('day', dkey(t.tOut))}>${fmtDay(t.tOut)}</a> · ${t.tOut.slice(11, 16)}</div><div class="k-big">${esc(t.sym)}</div></div><div style="text-align:right"><b class="k-big ${cls(t.net)}">${fmtTU(t)}</b>${unit !== 'eur' && uval(t) == null ? `<div class="k-muted" style="font-size:12px">no ${unit === 'r' ? 'stop, so no R' : 'balance, so no %'}</div>` : unit !== 'eur' ? `<div class="k-muted" style="font-size:12px">${eur(t.net)}</div>` : ''}</div></div>
     <section class="k-sec"><h3>Your review</h3>
       <div class="k-field">Followed your plan?<div class="k-chips">${set('plan', true, t.plan === true)}${set('plan', false, t.plan === false)}</div></div>
       <div class="k-field">How did you feel?<div class="k-chips">${FEELINGS.map(f => set('feeling', f, t.feeling === f)).join('')}</div></div>
@@ -1415,7 +1418,7 @@ V.calendar = ym => {
   return ['Calendar', `<div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-cal="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div style="text-align:center"><b class="k-link"${lnk('mreview', calYM)} title="Month review">${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b></div>
     <button class="k-btn k-btn--glass icon-btn" type="button" data-cal="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="k-segrow" style="padding-top:4px"><p class="k-calsum"><b class="${mv == null ? 'k-muted' : cls(mv)}">${fmtU(mv)}</b> · ${monthTs.length ? pct(winRate(monthTs)) : '–'} won · <span class="k-gain">${days.filter(v => v >= 0).length}</span> green <span class="k-loss">${days.filter(v => v < 0).length}</span> red · ${monthTs.length} trades</p>${unitSeg()}</div>
+    <div class="k-segrow" style="padding-top:4px"><p class="k-calsum"><b class="${mv == null ? 'k-muted' : cls(mv)}">${fmtU(mv)}</b> · ${monthTs.length ? pct(winRate(monthTs)) : '–'} won · <span class="k-gain">${days.filter(v => v >= 0).length}</span> green <span class="k-loss">${days.filter(v => v < 0).length}</span> red · ${monthTs.length} trades</p></div>
     <div class="k-cal" style="margin-top:12px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => `<div class="k-label k-cal__h">${d}</div>`).join('')}${cells}</div>
     <p class="k-muted" style="font-size:13px">Tap a day for its notes and trades. Tap a week for its review (✎ = written).${unit === 'r' ? ' R needs the first stop of a trade, so days without one show –.' : unit === 'pct' ? ' % is each result against your balance just before it closed, added up per day.' : ''}</p>`, el => {
     el.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => pageStep(+b.dataset.cal));
@@ -1452,7 +1455,7 @@ function perList(L) { // every month or quarter, newest first, with a filter tha
   const shown = groups.filter(g => wkF === 'all' || (wkF === 'gain' ? g.e >= 0 : wkF === 'loss' ? g.e < 0 : g.k < now && g.k >= P.key(dayDate(reviewFrom())) && !reviewed(g.k)));
   const max = Math.max(...shown.map(g => Math.abs(g.v ?? 0))) || 1; let lastY = '';
   const rows = shown.map(g => (g.k.slice(0, 4) !== lastY ? `<div class="k-month"><span class="k-label">${(lastY = g.k.slice(0, 4))}</span></div>` : '') + wkRow(g.e >= 0 ? 'gain' : 'loss', P.label(g.k) + (reviewed(g.k) ? ' ✎' : ''), tsLine(g.a), g.v, LV[L], g.k, max)).join('');
-  return ['Reviews', `${revTabs(L, unitSeg())}<div class="k-listhead"><b>All ${P.name}s</b></div>
+  return ['Reviews', `${revTabs(L)}<div class="k-listhead"><b>All ${P.name}s</b></div>
     <div class="k-seg k-seg--wide" role="group" aria-label="Filter">${Object.entries({ all: 'All', gain: 'Green', loss: 'Red', todo: 'To review' }).map(([k, v]) => chip(`data-wf="${k}"`, `${v}<b>${cnt[k]}</b>`, wkF === k)).join('')}</div>
     <div class="k-weeks">${rows || `<p class="k-empty">No ${P.name}s match.</p>`}</div>`, el => { bindRev(el); bindUnits(el); el.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { wkF = b.dataset.wf; render(true); }); }];
 }
@@ -1467,7 +1470,7 @@ function perReview(L, k) {
     : Object.entries(groupBy(ts, t => dkey(t.tOut).slice(0, 7))).map(([m, x]) => [PER.Month.label(m) + (reviewed(m) ? ' ✎' : ''), x, 'mreview', m]);
   const max = Math.max(...parts.map(([, x]) => Math.abs(usum(x) ?? 0))) || 1;
   const Q = [['good', 'What went well?'], ['bad', 'What went wrong, and what did you learn?'], ['focus', `Your one focus for next ${P.name}`]];
-  return ['Reviews', `${revTabs(L, unitSeg())}
+  return ['Reviews', `${revTabs(L)}
     <div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-pg="-1" aria-label="Previous ${P.name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
       <div style="text-align:center"><b>${P.label(k)}</b><div class="k-muted" style="font-size:13px">${reviewed(k) ? 'Review written ✎' : 'Not reviewed yet'} · <a href="#" data-rall class="k-link">All ${P.name}s</a></div></div>
       <button class="k-btn k-btn--glass icon-btn" type="button" data-pg="1" aria-label="Next ${P.name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
@@ -1515,7 +1518,7 @@ function weeksList() {
       <div class="k-bar k-bar--${(w.v ?? 0) >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(w.v ?? 0) / max * 100}%"></i></div><b class="${w.v == null ? 'k-muted' : cls(w.v)}">${fmtU(w.v)}</b></button>`;
   }).join('');
   const cnt = { all: weeks.length, gain: g, loss: weeks.length - g, todo: weeks.filter(w => w.k >= reviewMon() && w.k < ymd(monOf(new Date())) && !reviewed(w.k)).length };
-  return ['Reviews', `${revTabs('Week', unitSeg())}
+  return ['Reviews', `${revTabs('Week')}
     <div class="k-listhead"><b>All weeks</b></div>
     <div class="k-seg k-seg--wide" role="group" aria-label="Filter weeks">${Object.entries({ all: 'All', gain: 'Green', loss: 'Red', todo: 'To review' }).map(([k, v]) => chip(`data-wf="${k}"`, `${v}<b>${cnt[k]}</b>`, wkF === k)).join('')}</div>
     <div class="k-weeks">${rows || `<p class="k-empty">${wkF === 'todo' ? `Nothing to review. Reviews count from ${dayDate(reviewFrom()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'No weeks match.'}</p>`}</div>`, el => {
@@ -1533,7 +1536,7 @@ V.review = mon => {
   const kept = ts.filter(t => t.plan === true).length, feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
   const end = addDays(a, 6), title = `${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${end.getDate()} ${end.toLocaleDateString('en-GB', { month: 'short' })}`;
   const Q = [['good', 'What went well?'], ['bad', 'What went wrong, and what did you learn?'], ['focus', 'Your one focus for next week']];
-  return ['Reviews', `${revTabs('Week', unitSeg())}
+  return ['Reviews', `${revTabs('Week')}
     <div class="k-calnav"><button class="k-btn k-btn--glass icon-btn" type="button" data-wk="-7" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
       <div style="text-align:center"><b>${title}</b><div class="k-muted" style="font-size:13px">${reviewed(mon) ? 'Review written ✎' : 'Not reviewed yet'} · <a href="#" data-rall class="k-link">All weeks</a></div></div>
       <button class="k-btn k-btn--glass icon-btn" type="button" data-wk="7" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
