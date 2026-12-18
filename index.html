@@ -306,6 +306,9 @@ html.no-motion #scene{translate:none}
 .k-cpmy{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 14px}.k-cpmy .k-field{margin:0;font-size:13px;flex:0 1 180px;min-width:0}.k-cpmy .k-input{min-width:0}.k-cpmy .k-btn{margin:0;flex:1 1 auto}
 .k-cpin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.k-cpin .k-field{font-size:13px}
 .k-drawer__tools{display:flex;align-items:center;gap:8px}#drawerUnits:empty{display:none}
+@media (max-width:640px){#homeUnits{margin-left:auto}#homeUnits~*{}.row-btns:has(#homeUnits){gap:6px;flex-wrap:nowrap}.row-btns:has(#homeUnits)>.k-btn{padding:0 11px;font-size:14px;white-space:nowrap}}
+.k-rules{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:22px}.k-rules b{font-weight:600}.k-riskbar{display:block;margin-top:10px;padding:9px 14px;border-radius:var(--radius-lg);background:var(--glass);font-size:14px;color:inherit;text-decoration:none}.k-riskbar--warn{background:color-mix(in srgb,var(--loss) 22%,var(--glass))}.k-drawer__body>.k-riskbar{margin:0 0 12px}
+.k-rules li::marker{color:var(--accent);font:600 15px var(--font-serif)}
 .k-eye{border:0;background:none;color:inherit;opacity:.55;padding:2px 4px;margin:-2px 0 -2px 4px;vertical-align:middle;cursor:pointer;border-radius:var(--radius-pill)}.k-eye:hover{opacity:1;color:var(--accent)}.k-eye svg{display:block}
 .k-link{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;cursor:pointer}.k-link:hover{color:var(--accent)}
 .k-listhead{padding:10px 2px 0}.k-listhead b{font:600 20px/24px var(--font-serif)}
@@ -380,7 +383,7 @@ html.no-motion #fx{display:none}
   <header class="k-glass">
     <span class="brand-wrap"><img class="brand-icon" src="icons/icon-192.png" alt=""><span class="brand" id="brand">Kompas</span></span>
     <nav class="k-nav" aria-label="Main">
-      <a href="#" data-tab="home" aria-current="page">Home</a><a href="#" data-tab="trades">Trades</a><a href="#" data-tab="calendar">Calendar</a><a href="#" data-tab="insights">Insights</a><a href="#" data-tab="goals">Goals</a><a href="#" data-tab="compound">Compound</a>
+      <a href="#" data-tab="home" aria-current="page">Home</a><a href="#" data-tab="trades">Trades</a><a href="#" data-tab="calendar">Calendar</a><a href="#" data-tab="insights">Insights</a><a href="#" data-tab="goals">Goals</a><a href="#" data-tab="compound">Compound</a><a href="#" data-tab="risk">Risk</a>
     </nav>
     <div class="hdr-r">
       <button class="k-btn k-btn--glass tod" id="tod" type="button" title="Preview another time of day"></button>
@@ -394,7 +397,7 @@ html.no-motion #fx{display:none}
       <div class="k-label" id="monthLabel"></div>
       <h1 id="arcTitle"></h1>
       <p id="arcLine"></p>
-      <div class="row-btns"><a class="k-btn k-btn--glass" href="#" data-tab="review">Weekly review</a><a class="k-btn k-btn--glass" href="#" data-tab="calendar">Calendar</a><div class="k-chips" id="homeUnits" role="group" aria-label="Show results in"></div></div>
+      <div class="row-btns"><a class="k-btn k-btn--glass" href="#" data-tab="review">Reviews</a><a class="k-btn k-btn--glass" href="#" data-tab="calendar">Calendar</a><a class="k-btn k-btn--glass" href="#" data-tab="risk">Risk</a><div class="k-chips" id="homeUnits" role="group" aria-label="Show results in"></div></div><div id="riskStrip"></div>
     </section>
     <section class="a-kpis kpis rise" style="animation-delay:.06s" aria-label="Key numbers" id="kpis"></section>
     <section class="a-ov k-glass k-expand rise" id="overview" data-open="true" style="animation-delay:.12s">
@@ -1134,7 +1137,7 @@ function renderHome(data) {
   $('arcTitle').textContent = sg.title;
   $('arcLine').innerHTML = `“${esc(sg.quote[0])}”${sg.quote[1] && sg.quote[1] !== 'Kompas' ? `<span class="arc-by">${esc(sg.quote[1])}</span>` : ''}`;
   const bal = balNow(), hid = hidM();
-  const eye = eyeBtn(); $('goalsEye').innerHTML = eye;
+  const eye = eyeBtn(); $('goalsEye').innerHTML = eye; riskStrip();
   const kpis = [
     [(ACCTS().length > 1 ? (curAcct() === 'all' ? 'Balance · all accounts' : 'Balance · ' + esc(ACCTS().find(x => x.id === curAcct()).name)) : 'Balance') + eye, bal == null ? '–' : hid ? '€ ••••••' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(balAt0().at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${curAcct() !== 'all' && bal !== balAt0().v ? ' + later trades' : ''}`, '', 'settings'],
     ['Month', fmtU(uM), `${month.length} trades`, cls(uM ?? 0), 'calendar'],
@@ -1858,6 +1861,76 @@ function myStats(from = '') { // win rate, reward-to-risk and trades a month fro
   const recent = from ? months : months.slice(-6), tpm = all.filter(t => recent.includes(t.tOut.slice(0, 7))).length / (recent.length || 1);
   return { n: ts.length, wr: Math.round(w.length / ts.length * 1000) / 10, rr: Math.round(avg(w) / avg(l) * 100) / 100, tpm: Math.round(tpm) };
 }
+// ---- Risk: the risk & payout plan, live on your balance ----
+// ponytail: deposits only count once you update the balance; peak and backstop are replayed from closed trades since the plan start
+const RISK0 = { from: '2027-01', base: 3, step: .25, max: 4.5, week: 4, target: 2, back: true };
+const riskCfg = () => ({ ...RISK0, ...DATA.risk });
+function riskNow(now = new Date()) {
+  const c = riskCfg(), ts = live().filter(t => t.tOut).sort((a, b) => a.tOut.localeCompare(b.tOut)), m0 = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
+  let pct_ = c.base; // one step per finished month since the plan start
+  for (let d = new Date(c.from + '-01T12:00'); ymd(d) < m0; d.setMonth(d.getMonth() + 1)) {
+    const k = ymd(d).slice(0, 7), v = sum(ts.filter(t => t.tOut.startsWith(k)));
+    if (v > 0) pct_ = Math.min(c.max, pct_ + c.step); else if (v < 0) pct_ = Math.max(c.base, pct_ - c.step);
+  }
+  const bal = balNow(), b0 = bal == null ? null : bal - sum(ts.filter(t => t.tOut >= m0)), oneR = b0 == null ? null : b0 * pct_ / 100;
+  let streak = 0; for (let i = ts.length - 1; i >= 0; i--) { if (ts[i].net > 0) break; if (ts[i].net < 0) streak++; }
+  const size = streak >= 4 ? .5 : streak >= 2 ? .75 : 1;
+  const wk = sum(ts.filter(t => new Date(t.tOut) >= monOf(now))), wkR = oneR ? wk / oneR : null;
+  let peak = 0, back = false, dd = 0; // replay balances after each trade since the plan start
+  if (bal != null) { const since = ts.filter(t => t.tOut >= c.from); let b = bal - sum(since); peak = b;
+    for (const t of since) { b += t.net; peak = Math.max(peak, b); dd = peak ? (peak - b) / peak : 0; if (dd >= .15) back = true; else if (dd <= .075) back = false; } }
+  back = c.back && back;
+  const now1 = oneR == null ? null : oneR * size * (back ? .5 : 1);
+  return { c, pct: pct_, bal, b0, oneR, streak, size, wkR, stop: wkR != null && wkR <= -c.week, peak, dd, back, now1, n: ts.filter(t => t.tOut >= c.from).length, wr: winRate(ts.filter(t => t.tOut >= c.from)) };
+}
+const riskFmt = (x, v) => v == null ? '–' : unit === 'pct' ? (x.b0 ? (v / x.b0 * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '–') : unit === 'r' ? (x.oneR ? (v / x.oneR).toFixed(2).replace(/\.?0+$/, '') + 'R' : '–') : priv('€' + Math.round(v).toLocaleString('en-GB'));
+const riskEur = v => v == null ? '–' : priv('€' + Math.round(v).toLocaleString('en-GB'));
+const riskAlert = x => x.stop ? `Weekly stop hit (${x.wkR.toFixed(1)}R): no new trades until Monday.` : x.back ? 'Backstop on: trade at half size until you are back within 7.5% of your peak.' : x.size < 1 ? `${x.streak} losses in a row: trade at ${x.size === .5 ? '½' : '¾'} size until your next win.` : '';
+V.risk = () => {
+  const x = riskNow(), c = x.c, F = v => riskFmt(x, v), mName = new Date().toLocaleDateString('en-GB', { month: 'long' });
+  localStorage.setItem('kompas-riskseen', ymd(new Date()).slice(0, 7));
+  const al = riskAlert(x), tile = (k, v, sub, tone = '') => `<div class="k-glass kpi"><span class="k-label">${k}</span><b class="${tone}">${v}</b><small>${sub}</small></div>`;
+  const rules = [
+    `Risk per trade: <b>${x.pct}%</b> of your balance at the start of ${mName} (${riskEur(x.b0)}). That is 1R = <b>${riskEur(x.oneR)}</b>.`,
+    `Scale once a month: after a green month +${c.step}%, after a red month −${c.step}%. Never below ${c.base}%, never above ${c.max}%.`,
+    `Losing streak: after 2 losses in a row trade at ¾ size (<b>${F(x.oneR * .75)}</b>), after 4 in a row at ½ size (<b>${F(x.oneR * .5)}</b>). One win and you are back to full size.`,
+    `Weekly stop: at −${c.week}R for the week (<b>−${F(c.week * x.oneR)}</b>), no new trades until Monday. Open trades keep running.`,
+    `Backstop${c.back ? '' : ' (off)'}: 15% below your highest balance, trade at half size until you are back within 7.5%.`,
+    `Target ${c.target}R (<b>${F(c.target * x.oneR)}</b>) with a 1R stop. Always set a stop, or your R does not exist.`,
+    'Payouts: nothing while you are below your working balance. Keep your monthly deposit going.'];
+  const checks = [
+    `After 50 live trades: win rate under 46%? Back to a flat ${c.base}% and test again. <span class="k-muted">Now ${x.n} of 50${x.n ? ', ' + pct(x.wr) + ' won' : ''}.</span>`,
+    'Fewer than 83% of the trades that reach 1.5R also reach 2R? Test the target again.',
+    `A 30% drawdown: stop trading live and check whether your edge still exists. <span class="k-muted">Now ${(x.dd * 100).toFixed(1)}% below your peak.</span>`,
+    'Change the rules only at these checkpoints, never in the middle of a losing week.'];
+  return ['Risk', `${x.bal == null ? '<p class="k-muted">Set your balance in Settings to see your amounts.</p>' : ''}
+    ${al ? `<div class="k-riskbar k-riskbar--warn">${al}</div>` : ''}
+    <div class="k-stats">
+      ${tile('Risk now', F(x.now1), x.size < 1 || x.back ? `${x.size < 1 ? (x.size === .5 ? '½' : '¾') + ' size' : ''}${x.back ? ' · backstop ½' : ''}` : 'full size, per trade', x.stop ? 'k-loss' : '')}
+      ${tile(mName + ' risk', x.pct + '%', `1R = ${riskEur(x.oneR)}`)}
+      ${tile('This week', x.wkR == null ? '–' : (x.wkR > 0 ? '+' : '') + x.wkR.toFixed(1) + 'R', `stop at −${c.week}R`, x.wkR == null ? '' : x.stop ? 'k-loss' : cls(x.wkR))}
+      ${tile('Target', F(c.target * x.oneR), `${c.target}R with a 1R stop`)}
+    </div>
+    <section class="k-sec"><h3>Your rules</h3><ol class="k-rules">${rules.map(r => `<li>${r}</li>`).join('')}</ol></section>
+    <section class="k-sec"><h3>Checkpoints</h3><ol class="k-rules">${checks.map(r => `<li>${r}</li>`).join('')}</ol></section>
+    <details class="k-cpm"><summary>Plan settings</summary><div class="k-grid2" style="margin-top:10px">
+      <label class="k-field">Plan starts<input class="k-input" type="month" data-rk="from" value="${c.from}"></label>
+      <label class="k-field">Base risk %<input class="k-input" type="number" step="0.05" data-rk="base" value="${c.base}"></label>
+      <label class="k-field">Monthly step %<input class="k-input" type="number" step="0.05" data-rk="step" value="${c.step}"></label>
+      <label class="k-field">Max risk %<input class="k-input" type="number" step="0.05" data-rk="max" value="${c.max}"></label>
+      <label class="k-field">Weekly stop (R)<input class="k-input" type="number" step="0.5" data-rk="week" value="${c.week}"></label>
+      <label class="k-field">Target (R)<input class="k-input" type="number" step="0.5" data-rk="target" value="${c.target}"></label>
+      <label class="k-field">Backstop<select class="k-input" data-rk="back"><option value="1"${c.back ? ' selected' : ''}>On</option><option value=""${c.back ? '' : ' selected'}>Off</option></select></label>
+    </div></details>`, el => {
+    el.querySelectorAll('[data-rk]').forEach(i => i.onchange = () => { const k = i.dataset.rk; (DATA.risk ||= {})[k] = k === 'from' ? i.value : k === 'back' ? !!i.value : +i.value; changed(false); renderHome(DATA); render(true); });
+  }];
+};
+// Home: a thin line when something needs your attention, and once at the start of every month
+function riskStrip() {
+  const x = riskNow(), al = riskAlert(x), month = ymd(new Date()).slice(0, 7), fresh = localStorage.getItem('kompas-riskseen') !== month && x.oneR;
+  const txt = al || (fresh ? `New month: risk ${x.pct}% · 1R = ${riskEur(x.oneR)}. Read your rules →` : '');
+  $('riskStrip').innerHTML = txt ? `<a href="#" class="k-riskbar${al ? ' k-riskbar--warn' : ''}" data-tab="risk">${txt}</a>` : '';
+}
 V.compound = () => {
   const c = { ...CP0, ...DATA.compound }, { edge, rows } = compound(c), my = myStats(c.from || '');
   const F = [['start', 'Start balance (€)', 100], ['dep', 'Deposit a month (€)', 50], ['risk', 'Risk per trade (%)', .25], ['max', 'Max risk (%)', .25], ['wr', 'Win rate (%)', .1], ['rr', 'Reward : risk (R)', .1], ['tpm', 'Trades a month', 1], ['months', 'Months', 12]];
@@ -1882,7 +1955,7 @@ V.compound = () => {
     el.querySelector('[data-cpreset]').onclick = () => { DATA.compound = undefined; changed(); render(true); };
   }];
 };
-V.more = () => ['More', `<div style="display:flex;flex-direction:column;gap:10px;padding-top:12px">${[['calendar', 'Calendar'], ['insights', 'Insights'], ['review', 'Reviews'], ['compound', 'Compound plan'], ['settings', 'Settings']].map(([k, n]) => `<button type="button" class="k-btn k-btn--glass" data-go="${k}" style="justify-content:flex-start">${n}</button>`).join('')}</div>`];
+V.more = () => ['More', `<div style="display:flex;flex-direction:column;gap:10px;padding-top:12px">${[['calendar', 'Calendar'], ['insights', 'Insights'], ['review', 'Reviews'], ['compound', 'Compound plan'], ['risk', 'Risk'], ['settings', 'Settings']].map(([k, n]) => `<button type="button" class="k-btn k-btn--glass" data-go="${k}" style="justify-content:flex-start">${n}</button>`).join('')}</div>`];
 
 function applyTod() { const f = local('kompas-tod'); const t = TODS.find(x => x.id === f); paint.manual = !!t; tod = t || todNow(); paint(); }
 function applyMotion() { document.documentElement.classList.toggle('no-motion', local('kompas-motion') === 'off'); }
