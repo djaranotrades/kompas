@@ -951,7 +951,7 @@ function toast(msg, undo, fox) {
 const GOAL_TYPES = {
   result: ['Result in €', '€'], winrate: ['Win rate', '%'], plan: ['Trades by plan', '%'],
   maxTrades: ['Maximum trades', 'trades'], maxDayLoss: ['Maximum loss per day', '€'],
-  review: ['Weekly reviews done', 'reviews'], manual: ['Own tick-off goal', '']
+  review: ['Weekly reviews done', 'reviews'], balance: ['Reach a balance', '€'], manual: ['Own tick-off goal', '']
 };
 const pkey = (level, d = new Date()) => level + ':' + ymd(period(level, d)[0]);
 const isDone = (g, d) => g.done === true || g.done === pkey(g.level, d); // old 'true' = this period only (fixed on open)
@@ -963,6 +963,7 @@ function goalState(g, d = new Date()) {
   if (g.type === 'maxTrades') return [ts.length / T, `${ts.length} of max ${T}`, true];
   if (g.type === 'maxDayLoss') { const w = Math.min(0, ...Object.values(groupBy(ts, t => dkey(t.tOut))).map(sum)); return [-w / T, `worst day ${eur(w)} · limit €${T}`, true]; }
   if (g.type === 'review') { let n = 0, w = 0; for (let m = monOf(a); m < b && m <= d; m = addDays(m, 7)) { w++; if (reviewed(ymd(m))) n++; } const goal = g.level === 'Week' ? 1 : (T || w); return [n / goal, `${n} of ${goal} done`]; }
+  if (g.type === 'balance') { const v = balNow(); return [v == null ? 0 : v / T, v == null ? 'set your balance in Settings' : `€${Math.round(v)} of €${T}`]; } // ponytail: today's balance, also for a finished period
   if (g.type === 'manual') return [isDone(g, d) ? 1 : 0, isDone(g, d) ? 'done' : 'not yet'];
   return [g.progress || 0, ''];
 }
@@ -971,7 +972,7 @@ const LEVELS = ['Week', 'Month', 'Quarter', 'Year'];
 const activeGoals = () => (DATA.goals?.list || []).filter(g => g.for === pkey(g.level));
 function logGoals() {
   const G = DATA.goals?.list || [], L = DATA.goalLog ||= {}; let added = 0;
-  G.forEach(g => { if (!g.for) { g.for = pkey(g.level); added++; } if (g.done === true) g.done = g.for; delete g.since; });
+  G.forEach(g => { if (!g.for) { g.for = pkey(g.level); added++; } if (g.done === true) g.done = g.for; delete g.since; const m = !g.type && /€\s*([\d.,]+)\s*balance/i.exec(g.text || ''); if (m) { g.type = 'balance'; g.target = +m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'); delete g.progress; added++; } });
   [...new Set(G.map(g => g.for))].forEach(k => {
     const [lv, d0] = k.split(':'), [, end] = period(lv, dayDate(d0));
     if (L[k] || end > new Date()) return;
