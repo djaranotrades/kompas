@@ -305,6 +305,7 @@ html.no-motion #scene{translate:none}
 .k-cpm summary{cursor:pointer;padding:8px 0;font-weight:600}.k-cpm summary::marker{color:var(--ink-muted)}
 .k-cpmy{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 14px}.k-cpmy .k-field{margin:0;font-size:13px;flex:0 1 180px;min-width:0}.k-cpmy .k-input{min-width:0}.k-cpmy .k-btn{margin:0;flex:1 1 auto}
 .k-cpin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.k-cpin .k-field{font-size:13px}
+.k-eye{border:0;background:none;color:inherit;opacity:.55;padding:2px 4px;margin:-2px 0 -2px 4px;vertical-align:middle;cursor:pointer;border-radius:var(--radius-pill)}.k-eye:hover{opacity:1;color:var(--accent)}.k-eye svg{display:block}
 .k-link{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;cursor:pointer}.k-link:hover{color:var(--accent)}
 .k-listhead{padding:10px 2px 0}.k-listhead b{font:600 20px/24px var(--font-serif)}
 .k-dots{display:flex;justify-content:center;align-items:center;gap:7px;height:14px;margin:-2px 0 8px}.k-dots i,.k-dots button{all:unset;width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.22}.k-dots i{width:16px;border-radius:3px;background:var(--accent);opacity:.9}.k-dots button{cursor:pointer;padding:4px;background-clip:content-box;margin:-4px}.k-dots button:hover{opacity:.5}.k-dots button[disabled]{opacity:.07;cursor:default}
@@ -1114,9 +1115,10 @@ function renderHome(data) {
   $('monthLabel').textContent = `Q${sg.q} · Week ${sg.wk} · ${now.toLocaleDateString('en-GB', { month: 'long' })}, ${daysLeft} days left`;
   $('arcTitle').textContent = sg.title;
   $('arcLine').innerHTML = `“${esc(sg.quote[0])}”${sg.quote[1] && sg.quote[1] !== 'Kompas' ? `<span class="arc-by">${esc(sg.quote[1])}</span>` : ''}`;
-  const bal = balNow();
+  const bal = balNow(), hid = localStorage.getItem('kompas-hidebal') === '1';
+  const eye = `<button type="button" class="k-eye" data-hidebal aria-label="${hid ? 'Show' : 'Hide'} balance" aria-pressed="${hid}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hid ? '<path d="M3 3l18 18"/>' : ''}</svg></button>`;
   const kpis = [
-    [ACCTS().length > 1 ? (curAcct() === 'all' ? 'Balance · all accounts' : 'Balance · ' + esc(ACCTS().find(x => x.id === curAcct()).name)) : 'Balance', bal == null ? '–' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(balAt0().at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${curAcct() !== 'all' && bal !== balAt0().v ? ' + later trades' : ''}`, '', 'settings'],
+    [(ACCTS().length > 1 ? (curAcct() === 'all' ? 'Balance · all accounts' : 'Balance · ' + esc(ACCTS().find(x => x.id === curAcct()).name)) : 'Balance') + eye, bal == null ? '–' : hid ? '€ ••••••' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(balAt0().at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${curAcct() !== 'all' && bal !== balAt0().v ? ' + later trades' : ''}`, '', 'settings'],
     ['Month', fmtU(uM), `${month.length} trades`, cls(uM ?? 0), 'calendar'],
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, '', 'trades', 'f:won'],
     ['Plan kept', `${planned}/${month.length}`, planned === month.length ? 'every trade' : 'check the misses', '', 'trades', planned === month.length ? 'f:all' : 'f:off'],
@@ -1124,6 +1126,7 @@ function renderHome(data) {
     ['Win vs loss', avgAbs(losses) ? (avgAbs(wins) / avgAbs(losses)).toFixed(1) + '×' : '–', `avg ${eur(avgAbs(wins)).slice(1)} vs ${eur(avgAbs(losses)).slice(1)}`, '', 'insights']
   ];
   $('kpis').innerHTML = kpis.map(([k, v, sub, c, to, arg]) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('');
+  $('kpis').querySelector('[data-hidebal]').onclick = e => { e.stopPropagation(); localStorage.setItem('kompas-hidebal', hid ? '0' : '1'); renderHome(DATA); };
   renderOverview(month, now);
   $('insList').innerHTML = insightsFor(month, 'this month').slice(0, 4).map(([v, t, to, arg]) => `<div class="ins-item"${to ? lnk(to, arg) : ''}><b>${v}</b>${t}</div>`).join('');
   const GL = activeGoals(), NEED = needGoals(), MAXG = NEED.length ? 3 : 4; // Home shows 4 goals at most, the rest lives in the Goals tab
