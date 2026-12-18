@@ -742,11 +742,14 @@ const loadPics = () => Promise.all(PICS.map(async n => { ARTS[n] = await artUrl(
 // ---- scene + theme follow the time of day ----
 // ponytail: hand-tuned per scene so hero and fox land on the same spot and size; re-tune when a scene is replaced
 const FRAME = { morning: { x: .6 }, afternoon: { x: .97 }, evening: { x: 0, h: .8, sky: 'rgb(38,45,74)' } };
+const SEASONS = ['winter', 'winter', 'spring', 'spring', 'spring', '', '', '', 'autumn', 'autumn', 'autumn', 'winter'];
 async function paint() {
   document.documentElement.dataset.theme = tod.theme;
   document.querySelector('meta[name=theme-color]').content = tod.theme === 'avond' ? '#121626' : '#e9eef2';
   const portrait = innerWidth / innerHeight < 0.8;
-  const url = await artUrl(`home-${tod.id}-${portrait ? 'phone' : 'desktop'}`);
+  const kind = portrait ? 'phone' : 'desktop', season = SEASONS[new Date().getMonth()];
+  // ponytail: a season without its own picture falls back to the summer scene
+  const url = (season && await artUrl(`home-${season}-${tod.id}-${kind}`)) || await artUrl(`home-${tod.id}-${kind}`);
   const sc = $('scene'), f = !portrait && FRAME[tod.id];
   if (url && f?.h) { // shown a bit smaller, anchored to the bottom; the sky above is continued in its own colour
     const H = Math.max(innerHeight * f.h, innerWidth / 2.349), top = Math.max(0, 1 - H / innerHeight) * 100;
