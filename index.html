@@ -24,7 +24,7 @@
 [data-theme="avond"]{--hero-shadow:rgba(0,0,0,.45);--glass:rgba(18,22,38,.52);--glass-strong:rgba(18,22,38,.74);--glass-border:rgba(255,255,255,.16);--ink:#f3efe8;--ink-muted:#c9c2d6;--accent:#e8b15a;--accent-ink:#1d1a17;--highlight:#f2c46d;--gain:#7fe0b2;--loss:#ffa28a;--track:rgba(255,255,255,.16);--focus:#f2c46d;--shadow-glass:0 10px 34px rgba(0,0,0,.36)}
 
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+html,body{margin:0;min-height:100%;overflow-x:clip;overscroll-behavior-x:none}
 body{touch-action:pan-y pinch-zoom}
 /* iPhone draws date boxes wider than their column: keep them inside, text on the left like other inputs */
 input[type=date].k-input,input[type=datetime-local].k-input,input[type=time].k-input{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
@@ -2018,6 +2018,13 @@ if (DEMO) {
   if (saved) unlock(saved).catch(err => { $('repo').value = saved.repo || ''; $('lock').hidden = false; $('msg').className = 'err'; $('msg').textContent = err.message; });
   else $('lock').hidden = false;
 }
+</script>
+<script>
+// ponytail: iOS 26 WebKit bug leaves position:fixed bars offset after keyboard/viewport changes; a 1px scroll re-pins them
+(()=>{const nudge=()=>requestAnimationFrame(()=>{const y=scrollY;scrollTo(scrollX,y+1);scrollTo(scrollX,y);});
+window.visualViewport&&visualViewport.addEventListener('resize',nudge);
+addEventListener('focusout',()=>setTimeout(nudge,50));addEventListener('pageshow',nudge);addEventListener('orientationchange',()=>setTimeout(nudge,300));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)nudge();});})();
 </script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
