@@ -1124,7 +1124,6 @@ function renderHome(data) {
   const now = new Date(), [ma, mb] = period('Month', now);
   const all = live(), month = between(all, ma, mb);
   const net = sum(month), wins = month.filter(t => t.net > 0), losses = month.filter(t => t.net < 0);
-  const planned = month.filter(t => t.plan === true).length;
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
   const week = between(all, ...period('Week', now)), wNet = sum(week), uM = usum(month), uW = usum(week);
 
@@ -1142,7 +1141,7 @@ function renderHome(data) {
     [(ACCTS().length > 1 ? (curAcct() === 'all' ? 'Balance · all accounts' : 'Balance · ' + esc(ACCTS().find(x => x.id === curAcct()).name)) : 'Balance') + eye, bal == null ? '–' : hid ? '€ ••••••' : '€' + bal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bal == null ? 'set it in Settings' : `as of ${new Date(balAt0().at.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${curAcct() !== 'all' && bal !== balAt0().v ? ' + later trades' : ''}`, '', 'settings'],
     ['Month', fmtU(uM), `${month.length} trades`, cls(uM ?? 0), 'calendar'],
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, '', 'trades', 'f:won'],
-    ['Plan kept', `${planned}/${month.length}`, planned === month.length ? 'every trade' : 'check the misses', '', 'trades', planned === month.length ? 'f:all' : 'f:off'],
+    ['Plan kept', planOf(month).txt, planOf(month).sub, '', 'trades', planOf(month).k === planOf(month).n ? 'f:all' : 'f:off'],
     ['This week', fmtU(uW), `${week.length} trades`, cls(uW ?? 0), 'review'],
     ['Win vs loss', avgU(losses) ? (avgU(wins) / avgU(losses)).toFixed(1) + '×' : '–', `avg ${fmtU(avgU(wins)).replace(/^[+\u2212]\u2060?/, '')} vs ${fmtU(avgU(losses)).replace(/^[+\u2212]\u2060?/, '')}`, '', 'insights']
   ];
@@ -1224,6 +1223,8 @@ function render(keepScroll) {
   $('drawerTitle').textContent = title; body.innerHTML = html;
   const du = $('drawerUnits'); du.innerHTML = stack.at(-1)?.[0] === 'goals' ? `<div class="k-drawer__tools">${eyeBtn()}${unitSeg()}</div>` : ['settings', 'add', 'compound'].includes(stack.at(-1)?.[0]) ? '' : unitSeg(); bindUnits(du); // one €/%/R switch for every page $('drawerBack').hidden = stack.length < 2;
   after?.(body); body.scrollTop = keepScroll ? top : 0;
+  const tab = [...stack].reverse().find(([n]) => document.querySelector(`.k-nav [data-tab="${n}"]`))?.[0]; // the open section stays lit, also on a trade or day opened from it
+  if (tab) document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab], .row-btns [data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || document.documentElement.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -1260,7 +1261,7 @@ document.addEventListener('click', e => {
   const pg = e.target.closest('[data-pg]'); if (pg) { pageStep(+pg.dataset.pg); return; }
   const g = e.target.closest('[data-go]');
   if (g?.dataset.go === 'trade') { const sc = g.closest('.k-drawer__body') || g.closest('section') || document; TLIST = [...new Set([...sc.querySelectorAll(g.classList.contains('k-trade') ? '.k-trade[data-go="trade"]' : '[data-go="trade"]')].map(x => x.dataset.arg))]; }
-  if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.arg, $('drawer').dataset.open === 'true'); document.querySelectorAll('.k-nav [data-tab], .tabbar [data-tab]').forEach(x => x.dataset.tab === g.dataset.go ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); }
+  if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.arg, $('drawer').dataset.open === 'true'); }
 });
 $('drawerBack').onclick = back;
 $('drawerClose').onclick = () => openTab('home');
@@ -1464,7 +1465,8 @@ const PER = {
 const perStep = (L, k, n) => { const [a] = PER[L].range(k); return PER[L].key(new Date(a.getFullYear(), a.getMonth() + n * (L === 'Quarter' ? 3 : 1), 1)); };
 const perFirst = L => { const f = live().reduce((m, t) => !m || t.tOut < m ? t.tOut : m, ''); return f ? PER[L].key(dayDate(dkey(f))) : PER[L].key(new Date()); };
 const wkRow = (cls_, label, sub, v, go_, arg, max) => `<button type="button" class="k-wk k-wk--${cls_}" data-go="${go_}" data-arg="${arg}"><span><b>${label}</b><small>${sub}</small></span><div class="k-bar k-bar--${(v ?? 0) >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(v ?? 0) / max * 100}%"></i></div><b class="${v == null ? 'k-muted' : cls(v)}">${fmtU(v)}</b></button>`;
-const tsLine = a => `${a.length} trade${a.length === 1 ? '' : 's'} · ${pct(winRate(a))} won${a.some(t => t.plan != null) ? ` · ${a.filter(t => t.plan === true).length}/${a.length} by plan` : ''}`;
+const planOf = a => { const tg = a.filter(t => t.plan != null), k = tg.filter(t => t.plan).length; return { k, n: tg.length, txt: tg.length ? `${k}/${tg.length}` : '–', sub: !tg.length ? 'not tagged yet' : k === tg.length ? `every tagged trade${tg.length < a.length ? ` · ${a.length - tg.length} untagged` : ''}` : `${tg.length - k} off plan${tg.length < a.length ? ` · ${a.length - tg.length} untagged` : ''}` }; };
+const tsLine = a => `${a.length} trade${a.length === 1 ? '' : 's'} · ${pct(winRate(a))} won${a.some(t => t.plan != null) ? ` · ${planOf(a).txt} by plan` : ''}`;
 function perList(L) { // every month or quarter, newest first, with a filter that doubles as the count
   const P = PER[L], groups = Object.entries(groupBy(live(), t => P.key(dayDate(dkey(t.tOut))))).sort((a, b) => b[0].localeCompare(a[0])).map(([k, a]) => ({ k, a, v: usum(a), e: sum(a) }));
   const now = P.key(new Date()), cnt = { all: groups.length, gain: groups.filter(g => g.e >= 0).length, loss: groups.filter(g => g.e < 0).length, todo: groups.filter(g => g.k < now && g.k >= P.key(dayDate(reviewFrom())) && !reviewed(g.k)).length };
@@ -1481,7 +1483,7 @@ function perReview(L, k) {
   const [a, b] = P.range(k), ts = between(live(), a, b).sort((x, y) => x.tOut.localeCompare(y.tOut)), pk = perStep(L, k, -1);
   const r = (DATA.reviews ||= {})[k] ||= {}, prev = DATA.reviews[pk], v = usum(ts);
   const best = ts.reduce((x, t) => !x || t.net > x.net ? t : x, null), worst = ts.reduce((x, t) => !x || t.net < x.net ? t : x, null);
-  const kept = ts.filter(t => t.plan === true).length, feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
+  const feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
   const parts = L === 'Month' ? Object.entries(groupBy(ts, t => ymd(monOf(dayDate(dkey(t.tOut)))))).map(([w, x]) => { const e = addDays(dayDate(w), 6); return [`${dayDate(w).getDate()} ${dayDate(w).toLocaleDateString('en-GB', { month: 'short' })} – ${e.getDate()} ${e.toLocaleDateString('en-GB', { month: 'short' })}${reviewed(w) ? ' ✎' : ''}`, x, 'review', w]; })
     : Object.entries(groupBy(ts, t => dkey(t.tOut).slice(0, 7))).map(([m, x]) => [PER.Month.label(m) + (reviewed(m) ? ' ✎' : ''), x, 'mreview', m]);
   const max = Math.max(...parts.map(([, x]) => Math.abs(usum(x) ?? 0))) || 1;
@@ -1494,7 +1496,7 @@ function perReview(L, k) {
     <div class="k-stats">
       <div class="k-glass kpi"><span class="k-label">Result</span><b class="${v == null ? 'k-muted' : cls(v)}">${fmtU(v)}</b><small>${ts.length} trades</small></div>
       <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' : '–'}</small></div>
-      <div class="k-glass kpi"><span class="k-label">By plan</span><b>${ts.some(t => t.plan != null) ? `${kept}/${ts.length}` : '–'}</b><small>${!ts.some(t => t.plan != null) ? 'not tagged' : kept === ts.length ? 'every trade' : 'check the misses'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">By plan</span><b>${planOf(ts).txt}</b><small>${planOf(ts).sub}</small></div>
       <div class="k-glass kpi"><span class="k-label">Feeling · mistake</span><b style="font-size:20px">${esc(feel || '–')}</b><small>${esc(mis || 'no mistakes tagged')}</small></div>
     </div>
     ${parts.length ? `<section class="k-sec"><div class="k-label">${P.sub === 'Week' ? 'Week by week' : 'Month by month'}</div><div class="k-weeks">${parts.map(([l, x, g, arg]) => wkRow(sum(x) >= 0 ? 'gain' : 'loss', l, tsLine(x), usum(x), g, arg, max)).join('')}</div></section>` : ''}
@@ -1529,8 +1531,7 @@ function weeksList() {
   const rows = shown.map(w => {
     const a = dayDate(w.k), e = addDays(a, 6), mo = a.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
     const head = mo !== lastM ? `<div class="k-month"><span class="k-label">${(lastM = mo)}</span></div>` : '';
-    const kept = w.a.filter(t => t.plan === true).length;
-    return head + `<button type="button" class="k-wk k-wk--${w.e >= 0 ? 'gain' : 'loss'}" data-week="${w.k}"><span><b>${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${e.getDate()} ${e.toLocaleDateString('en-GB', { month: 'short' })}</b>${reviewed(w.k) ? ' ✎' : ''}<small>${w.a.length} trade${w.a.length > 1 ? 's' : ''} · ${pct(winRate(w.a))} won${w.a.some(t => t.plan != null) ? ` · ${kept}/${w.a.length} by plan` : ''}</small></span>
+    return head + `<button type="button" class="k-wk k-wk--${w.e >= 0 ? 'gain' : 'loss'}" data-week="${w.k}"><span><b>${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${e.getDate()} ${e.toLocaleDateString('en-GB', { month: 'short' })}</b>${reviewed(w.k) ? ' ✎' : ''}<small>${w.a.length} trade${w.a.length > 1 ? 's' : ''} · ${pct(winRate(w.a))} won${w.a.some(t => t.plan != null) ? ` · ${planOf(w.a).txt} by plan` : ''}</small></span>
       <div class="k-bar k-bar--${(w.v ?? 0) >= 0 ? 'gain' : 'loss'}"><i style="width:${Math.abs(w.v ?? 0) / max * 100}%"></i></div><b class="${w.v == null ? 'k-muted' : cls(w.v)}">${fmtU(w.v)}</b></button>`;
   }).join('');
   const cnt = { all: weeks.length, gain: g, loss: weeks.length - g, todo: weeks.filter(w => w.k >= reviewMon() && w.k < ymd(monOf(new Date())) && !reviewed(w.k)).length };
@@ -1549,7 +1550,7 @@ V.review = mon => {
   const a = dayDate(mon), ts = between(live(), monOf(a), addDays(monOf(a), 7)).sort((x, y) => x.tOut.localeCompare(y.tOut));
   const r = (DATA.reviews ||= {})[mon] ||= {}, prev = DATA.reviews[ymd(addDays(a, -7))];
   const best = ts.reduce((b, t) => !b || t.net > b.net ? t : b, null), worst = ts.reduce((b, t) => !b || t.net < b.net ? t : b, null);
-  const kept = ts.filter(t => t.plan === true).length, feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
+  const feel = most(ts.map(t => t.feeling).filter(Boolean)), mis = most(ts.flatMap(t => t.mistakes || []));
   const end = addDays(a, 6), title = `${a.getDate()} ${a.toLocaleDateString('en-GB', { month: 'short' })} – ${end.getDate()} ${end.toLocaleDateString('en-GB', { month: 'short' })}`;
   const Q = [['good', 'What went well?'], ['bad', 'What went wrong, and what did you learn?'], ['focus', 'Your one focus for next week']];
   return ['Reviews', `${revTabs('Week')}
@@ -1560,7 +1561,7 @@ V.review = mon => {
     <div class="k-stats">
       <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(usum(ts) ?? 0)}">${fmtU(usum(ts))}</b><small>${ts.length} trades</small></div>
       <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' : '–'}</small></div>
-      <div class="k-glass kpi"><span class="k-label">By plan</span><b>${ts.some(t => t.plan != null) ? `${kept}/${ts.length}` : '–'}</b><small>${!ts.some(t => t.plan != null) ? 'not tagged' : kept === ts.length ? 'every trade' : 'check the misses'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">By plan</span><b>${planOf(ts).txt}</b><small>${planOf(ts).sub}</small></div>
       <div class="k-glass kpi"><span class="k-label">Feeling · mistake</span><b style="font-size:20px">${esc(feel || '–')}</b><small>${esc(mis || 'no mistakes tagged')}</small></div>
     </div>
     ${best ? `<div class="bw" style="margin-top:14px"><div${lnk('trade', best.id)}><div class="k-label">Best trade</div><b class="k-gain">${fmtU(uval(best))}</b><span>${esc(best.sym)} · ${fmtDay(best.tOut)}</span></div><div${lnk('trade', worst.id)}><div class="k-label">Hardest trade</div><b class="${cls(uval(worst) ?? 0)}">${fmtU(uval(worst))}</b><span>${esc(worst.sym)} · ${fmtDay(worst.tOut)}</span></div></div>` : ''}
@@ -1887,7 +1888,7 @@ const riskFmt = (x, v) => v == null ? '–' : unit === 'pct' ? (x.b0 ? (v / x.b0
 const riskEur = v => v == null ? '–' : priv('€' + Math.round(v).toLocaleString('en-GB'));
 const riskAlert = x => x.stop ? `Weekly stop hit (${x.wkR.toFixed(1)}R): no new trades until Monday.` : x.back ? 'Backstop on: trade at half size until you are back within 7.5% of your peak.' : x.size < 1 ? `${x.streak} losses in a row: trade at ${x.size === .5 ? '½' : '¾'} size until your next win.` : '';
 V.risk = () => {
-  const x = riskNow(), c = x.c, F = v => riskFmt(x, v), mName = new Date().toLocaleDateString('en-GB', { month: 'long' });
+  const x = riskNow(), c = x.c, F = v => x.oneR ? riskFmt(x, v) : '–', mName = new Date().toLocaleDateString('en-GB', { month: 'long' });
   localStorage.setItem('kompas-riskseen', ymd(new Date()).slice(0, 7));
   const al = riskAlert(x), tile = (k, v, sub, tone = '') => `<div class="k-glass kpi"><span class="k-label">${k}</span><b class="${tone}">${v}</b><small>${sub}</small></div>`;
   const rules = [
