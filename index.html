@@ -652,6 +652,9 @@ function buildTrades(fills,snap={},acct='EUR'){
   for(const t of out){delete t.rem;delete t.ex;for(const k in t)if(t[k]===undefined)delete t[k]}
   return out;
 }
+// OpenPositions.csv is the only place a stop shows up when you export just transactions + positions: keep the FIRST stop seen per position, so the trade still gets its R after it closes
+// ponytail: first stop seen, not the true first stop; a trade opened and closed between two exports is never seen
+function keepStops(snap,pos){const k=snap.stops||={};for(const [id,v] of Object.entries(snap.known||{})){const [,d,pr]=id.split('|');if(!k[id]&&v.sl!=null&&(v.sl-pr)*d<0)k[id]={sl:v.sl,at:v.at}}for(const p of pos){const id=p.sym+'|'+p.dir+'|'+p.price;if(!k[id]&&p.sl!=null&&p.price!=null&&(p.sl-p.price)*p.dir<0)k[id]={sl:p.sl,at:p.t||snap.posAt}}}
 // remember each position's latest stop and target, so a position that closes between exports can still be classed as stop or target
 function remember(known={},pos,at){const k={...known},old=new Date(Date.now()-120*864e5).toISOString().slice(0,10);for(const p of pos){const id=p.sym+'|'+p.dir+'|'+p.price;if(!(k[id]?.at>at))k[id]={sl:p.sl,tp:p.tp,at}}for(const i in k)if(k[i].at<old)delete k[i];return k}
 const txnKey=r=>[r.x,r.id,r.t,r.pl,r.c].join('|');
@@ -714,7 +717,7 @@ const fillKey=f=>[f.s,f.sd,f.ty,f.q,f.p,f.st,f.t,f.pl,f.id].join('|');
 //{remember,fillKey,txnKey,buildAll,decodeBytes,fromLondon,parseCSV,readFile,buildTrades,mergeTrades,num,toTime,hash,isoLocal};
 
 
-return { readFile, decodeBytes, buildAll, fillKey, txnKey };
+return { readFile, decodeBytes, buildAll, fillKey, txnKey, keepStops };
 })();
 </script>
 <script>
@@ -1699,7 +1702,7 @@ async function importFiles(files, out) {
     if (p.kind === 'orders') { let n = 0, d = 0; for (const x of p.fills) { const k = V1.fillKey(x); if (seenF.has(k)) { d++; continue; } seenF.add(k); raw.fills.push(x); n++; } tn = true; lines.push([f.name, `${n} new order rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
     else if (p.kind === 'txn') { let n = 0, d = 0; for (const x of p.rows) { if (x.b === null) { if (seenId.has(x.x + x.id)) { d++; continue; } x.c = symC[x.s] || x.c; } const k = V1.txnKey(x); if (seenX.has(k)) { d++; continue; } seenId.add(x.x + x.id); seenX.add(k); raw.txn.push(x); n++; } tn = true; lines.push([f.name, `${n} new rows${d ? `, ${d} you already had (skipped)` : ''}`]); }
     else if (p.kind === 'opens') { raw.opens ||= []; const ok = new Set(raw.opens.map(o => [o.x, o.s, o.dir, o.p, o.t].join('|'))); let n = 0; for (const o of p.opens) { const k = [o.x, o.s, o.dir, o.p, o.t].join('|'); if (ok.has(k)) continue; ok.add(k); raw.opens.push(o); n++; } tn = true; lines.push([f.name, `${n} new openings and stops`]); }
-    else if (p.kind === 'positions') { raw.snap = { ...raw.snap, pos: p.pos, posAt: p.at }; raw.ccy ||= p.pos.find(x => x.ccy)?.ccy; tn = true; lines.push([f.name, `${p.pos.length} open positions`]); }
+    else if (p.kind === 'positions') { raw.snap = { ...raw.snap, pos: p.pos, posAt: p.at }; V1.keepStops(raw.snap, p.pos); raw.ccy ||= p.pos.find(x => x.ccy)?.ccy; tn = true; lines.push([f.name, `${p.pos.length} open positions`]); }
     else if (p.kind === 'account') { if (p.bal != null) raw.snap = { ...raw.snap, bal: p.bal, eq: p.eq, acctAt: p.at }; lines.push([f.name, p.bal != null ? `balance €${p.bal}` : 'no balance found']); }
     else if (p.kind === 'pending' || p.kind === 'log') lines.push([f.name, 'not needed, skipped']);
     else if (p.kind === 'trades') { generic.push(...p.trades); lines.push([f.name, `${p.trades.length} trade rows`]); }
@@ -1712,6 +1715,8 @@ async function importFiles(files, out) {
   const O = (raw.opens || []).filter(o => o.x === 'O'), S = (raw.opens || []).filter(o => o.x === 'S');
   for (const r of raw.txn) if (r.x === 'T' && !r.to) { const dir = Math.sign(r.q), o = O.filter(o => o.s === r.s && o.dir === dir && o.p === r.op && o.t <= r.t).sort((a, b) => b.t.localeCompare(a.t))[0]; if (o) r.to = o.t; }
   const tb = tn ? V1.buildAll(raw.fills, raw.txn, raw.snap, ccy) : [];
+  raw.snap ||= {}; V1.keepStops(raw.snap, raw.snap.pos || []); const KS = raw.snap.stops;
+  for (const t of tb) if (t.sl == null && t.entry != null) { const k = Object.keys(KS).find(k => { const [s, d, p] = k.split('|'); return s === t.sym && +d === t.dir && Math.abs(+p - t.entry) <= 1e-6 * Math.abs(t.entry) + 1e-9; }); if (k) t.sl = KS[k].sl; }
   for (const t of tb) if (t.sl == null && t.tIn && S.length) { const st = S.filter(o => o.s === t.sym && o.dir === t.dir && o.t >= t.tIn && (!t.tOut || o.t <= t.tOut)).sort((a, b) => a.t.localeCompare(b.t))[0]; if (st) t.sl = st.p; }
   const built = [...tb, ...generic].map(t => fromBuilt(t, balAt)).filter(Boolean);
   const prev = structuredClone(DATA.trades), byId = new Map(DATA.trades.map(t => [t.id, t]));
@@ -1733,7 +1738,7 @@ async function importFiles(files, out) {
   LASTIMPORT = { prev, prevRaw };
   changed();
   const noR = DATA.trades.filter(t => touched.has(t.id) && !t.open && !t.del && t.r == null && t.sl == null).length;
-  if (noR) lines.push(['No R yet', `${noR} trade${noR === 1 ? ' has' : 's have'} no stop loss in these files. Drop your order history too (it holds your stops), or add the stop on the trade.`]);
+  if (noR) lines.push(['No R yet', `${noR} trade${noR === 1 ? ' has' : 's have'} no stop loss. Your transaction history has no stops: drop OpenPositions.csv while a trade is still open (Kompas keeps its stop), or type the stop on the trade.`]);
   IMPSUM = `<div class="k-imp">${lines.map(([f, m]) => `<div><b>${esc(f)}</b><span class="k-muted">${esc(m)}</span></div>`).join('')}<p><b>${added} new trade${added === 1 ? '' : 's'}</b>${updated ? `, ${updated} updated` : ''}. Your own notes stay as they were.</p></div>`; ($('drawerBody').querySelector('[data-imp]') || out).innerHTML = IMPSUM;
   if (ask.length) mapForm(...ask[0], $('drawerBody').querySelector('[data-imp]') || out);
   toast(`${added} new trade${added === 1 ? '' : 's'} added.`, (added || updated) ? async () => { DATA.trades = LASTIMPORT.prev; RAW = LASTIMPORT.prevRaw; LASTIMPORT = null; try { await saveRaw(); } catch {} changed(); render(true); } : null);
