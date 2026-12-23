@@ -891,6 +891,16 @@ const hidM = () => localStorage.getItem('kompas-hidebal') === '1';
 const priv = s => hidM() ? String(s).replace(/[+\u2212-]?\u2060?€\s?[\d.,]+/g, '€ •••') : s;
 const eyeBtn = () => { const h = hidM(); return `<button type="button" class="k-eye" data-hidebal aria-label="${h ? 'Show' : 'Hide'} amounts" aria-pressed="${h}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${h ? '<path d="M3 3l18 18"/>' : ''}</svg></button>`; };
 const fmtTU = t => uval(t) == null ? eur(t.net) : fmtU(uval(t)); // one trade in the chosen unit; € when it has no R/% (no stop)
+function setStop(t, v) { // the first stop you type gives the real R
+  const sl = v === '' || v == null ? null : +String(v).replace(',', '.');
+  if (sl == null) { delete t.sl; delete t.r; return true; }
+  if (!(sl > 0) || t.entry == null || (t.entry - sl) * t.dir <= 0 || Math.abs(t.entry - sl) > t.entry * .2) return false; // wrong side, or a typo far from the entry
+  t.sl = sl; if (t.exitPx != null) t.r = Math.round((t.exitPx - t.entry) * t.dir / Math.abs(t.entry - sl) * 100) / 100; return true;
+}
+const stopField = t => `<label class="k-field">First stop<input class="k-input" inputmode="decimal" data-stopfor="${esc(t.id)}" value="${t.sl ?? ''}" placeholder="${t.dir > 0 ? 'below' : 'above'} ${t.entry ?? 'entry'}"></label>`;
+document.addEventListener('change', e => { const x = e.target.closest?.('[data-stopfor]'); if (!x) return; const t = DATA.trades.find(t => t.id === x.dataset.stopfor); if (!t) return;
+  if (!setStop(t, x.value.trim())) { toast(`That stop doesn't fit this trade: it must be ${t.dir > 0 ? 'below' : 'above'} your entry (${t.entry}).`); return; }
+  changed(false); const o = x.closest('[data-stoprow]')?.querySelector('[data-rnow]'); if (o) o.textContent = t.r != null ? `= ${(+t.r).toFixed(2)}R` : ''; if (!x.closest('[data-imp]') && stack.at(-1)?.[0] === 'trade') render(true); });
 const cls = v => v >= 0 ? 'k-gain' : 'k-loss';
 const groupBy = (a, f) => a.reduce((m, x) => ((m[f(x)] ||= []).push(x), m), {});
 const most = a => { const c = groupBy(a, x => x); return Object.entries(c).sort((x, y) => y[1].length - x[1].length)[0]?.[0]; };
@@ -1353,6 +1363,7 @@ V.trade = id => {
   const extra = [['Opened', t.tIn?.replace('T', ' ')], ['Entry', t.entry], ['Exit price', t.exitPx], ['First stop', t.sl], ['Target', t.tp], ['R', t.r != null ? (+t.r).toFixed(2) + 'R' : null], ['Funding', t.funding != null ? eur(t.funding) : null], ['Size', t.qty]].filter(x => x[1] != null && x[1] !== '');
   return ['Trade', `
     <div class="k-headrow"><div><div class="k-label">${t.dir > 0 ? 'Long' : 'Short'} · <a href="#"${lnk('day', dkey(t.tOut))}>${fmtDay(t.tOut)}</a> · ${t.tOut.slice(11, 16)}</div><div class="k-big">${esc(t.sym)}</div></div><div style="text-align:right"><b class="k-big ${cls(t.net)}">${fmtTU(t)}</b>${unit !== 'eur' && uval(t) == null ? `<div class="k-muted" style="font-size:12px">no ${unit === 'r' ? 'stop, so no R' : 'balance, so no %'}</div>` : ''}</div></div>
+    ${t.r == null && t.sl == null && !t.open && t.entry != null ? `<div class="k-glass" data-stoprow style="padding:12px 16px;margin-bottom:12px"><span class="k-label">No R yet</span><div class="k-muted" style="font-size:13px;margin:2px 0 6px">Type the stop you started with and the R follows.</div>${stopField(t)}</div>` : ''}
     <section class="k-sec"><h3>Your review</h3>
       <div class="k-field">Followed your plan?<div class="k-chips">${set('plan', true, t.plan === true)}${set('plan', false, t.plan === false)}</div></div>
       <div class="k-field">How did you feel?<div class="k-chips">${FEELINGS.map(f => set('feeling', f, t.feeling === f)).join('')}</div></div>
@@ -1373,6 +1384,7 @@ V.trade = id => {
           <label class="k-field">Direction<select class="k-input" data-edit="dir"><option value="1"${t.dir > 0 ? ' selected' : ''}>Long</option><option value="-1"${t.dir < 0 ? ' selected' : ''}>Short</option></select></label>
           <label class="k-field">Closed<input class="k-input" type="datetime-local" data-edit="tOut" value="${esc(t.tOut.slice(0, 16))}"></label>
           <label class="k-field">Result (€)<input class="k-input" type="number" step="0.01" data-edit="net" value="${t.net}"></label>
+          ${t.r == null || t.sl != null ? stopField(t) : ''}
           <label class="k-field">How it ended<select class="k-input" data-edit="exit">${Object.entries(EXITS).map(([k, v]) => `<option value="${k}"${(t.exit || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         </div>
         ${extra.length ? `<div class="k-stats">${extra.map(([k, v]) => `<div><span class="k-label">${k}</span><div>${esc(String(v))}</div></div>`).join('')}</div>` : ''}
@@ -1737,9 +1749,9 @@ async function importFiles(files, out) {
   try { await saveRaw(); } catch (e) { RAW = prevRaw; DATA.trades = prev; out.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   LASTIMPORT = { prev, prevRaw };
   changed();
-  const noR = DATA.trades.filter(t => touched.has(t.id) && !t.open && !t.del && t.r == null && t.sl == null).length;
-  if (noR) lines.push(['No R yet', `${noR} trade${noR === 1 ? ' has' : 's have'} no stop loss. Your transaction history has no stops: drop OpenPositions.csv while a trade is still open (Kompas keeps its stop), or type the stop on the trade.`]);
-  IMPSUM = `<div class="k-imp">${lines.map(([f, m]) => `<div><b>${esc(f)}</b><span class="k-muted">${esc(m)}</span></div>`).join('')}<p><b>${added} new trade${added === 1 ? '' : 's'}</b>${updated ? `, ${updated} updated` : ''}. Your own notes stay as they were.</p></div>`; ($('drawerBody').querySelector('[data-imp]') || out).innerHTML = IMPSUM;
+  const noRT = DATA.trades.filter(t => touched.has(t.id) && !t.open && !t.deleted && t.r == null && t.sl == null && t.entry != null);
+  const noRH = noRT.length ? `<div class="k-glass" style="padding:12px 16px;margin-top:10px"><span class="k-label">No R yet</span><div class="k-muted" style="font-size:13px;margin:2px 0 8px">These trades opened and closed between two exports, so no file had their stop. Type the stop you started with:</div>${noRT.map(t => `<div data-stoprow style="display:flex;gap:10px;align-items:end;margin-bottom:6px"><div style="flex:1;font-size:14px"><b>${esc(t.sym)}</b> ${t.dir > 0 ? 'long' : 'short'} · ${fmtDay(t.tOut)} · entry ${t.entry}</div><div style="width:140px">${stopField(t)}</div><b data-rnow style="min-width:60px"></b></div>`).join('')}</div>` : '';
+  IMPSUM = `<div class="k-imp">${lines.map(([f, m]) => `<div><b>${esc(f)}</b><span class="k-muted">${esc(m)}</span></div>`).join('')}<p><b>${added} new trade${added === 1 ? '' : 's'}</b>${updated ? `, ${updated} updated` : ''}. Your own notes stay as they were.</p>${noRH}</div>`; ($('drawerBody').querySelector('[data-imp]') || out).innerHTML = IMPSUM;
   if (ask.length) mapForm(...ask[0], $('drawerBody').querySelector('[data-imp]') || out);
   toast(`${added} new trade${added === 1 ? '' : 's'} added.`, (added || updated) ? async () => { DATA.trades = LASTIMPORT.prev; RAW = LASTIMPORT.prevRaw; LASTIMPORT = null; try { await saveRaw(); } catch {} changed(); render(true); } : null);
 }
