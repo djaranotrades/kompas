@@ -78,17 +78,26 @@ main{position:relative;z-index:1;padding:112px 48px 48px;display:grid;gap:24px;m
 .row-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#homeUnits{margin-left:auto;flex-wrap:nowrap;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--glass);border:1px solid var(--glass-border);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#homeUnits .k-btn--chip{min-height:36px;min-width:36px;padding:0 10px;margin:0;border-color:transparent;background:transparent}#homeUnits .k-btn--chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}@media (max-width:640px){.hero .row-btns{flex-wrap:nowrap;gap:8px}.hero .row-btns>.k-btn{padding:0 14px;font-size:14px;min-height:40px;white-space:nowrap}#homeUnits .k-btn--chip{min-height:32px;min-width:30px;padding:0 8px}}main[data-layout="a"] #homeUnits{margin-left:0}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .kpi{padding:16px 18px}
-.kpi-track{display:contents}.kpis .kpi-dots{display:none}
+.kpi-track{display:contents}.kpis .kpi-dots,.kx{display:none}
 @media (max-width:640px){
+  /* Big cards: all cards lie in one grid cell, deckPaint() only moves them. No blur and no transitions here, both make the swipe stutter on a phone. */
   main[data-deck="cards"] .kpis{display:block;margin:0 -14px;min-width:0}
-  main[data-deck="cards"] .kpi-track{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 10%;scrollbar-width:none;overscroll-behavior-x:contain}
-  main[data-deck="cards"] .kpi-track::-webkit-scrollbar{display:none}
-  main[data-deck="cards"] .kpi-track>.kpi{flex:0 0 80%;margin:0 -3%;scroll-snap-align:center;min-height:170px;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;transform-origin:50% 50%;will-change:transform;background:var(--glass-strong)}
-  main[data-deck="cards"] .kpi-track>.kpi b{font-size:48px;line-height:52px;margin:10px 0 6px}
-  main[data-deck="cards"] .kpi-track>.kpi small{font-size:14px}
-  main[data-deck="cards"] .kpi-track>.kpi>*{opacity:var(--in,1);transition:opacity .2s}
-  main[data-deck="cards"] .kpis .kpi-dots{display:flex;margin:6px 0 0}
+  main[data-deck="cards"] .kpi-track{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;padding:4px 0 26px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+  main[data-deck="cards"] .kpi-track>.kpi{grid-area:1/1;margin:0 40px 0 16px;min-width:0;padding:22px 22px 16px;display:flex;flex-direction:column;transform-origin:100% 50%;will-change:transform;transition:none;background:var(--deck);-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-touch-callout:none}
+  main[data-deck="cards"] .kpi-track>.kpi>b{font-size:56px;line-height:60px;margin:8px 0 2px;white-space:nowrap}
+  main[data-deck="cards"] .kpi-track>.kpi>small{font-size:14px;line-height:20px}
+  main[data-deck="cards"] .kx{display:flex;flex-direction:column;flex:1;margin-top:16px}
+  main[data-deck="cards"] .kpis .kpi-dots{display:flex;margin:-14px 0 0}
+  .kpi-dots button{transition:width .25s,opacity .25s}.kpi-dots button.on{width:16px;border-radius:7px;background-color:var(--accent);opacity:.9}
 }
+[data-theme="ochtend"]{--deck:#f8fafb}[data-theme="zand"]{--deck:#fbf6ec}[data-theme="avond"]{--deck:#1f2439}
+.kx-pic{height:96px;display:flex;flex-direction:column;justify-content:center;gap:8px;margin-bottom:14px;font-size:12px;line-height:16px;color:var(--ink-muted)}
+.kx-pic svg{display:block;width:100%;height:100%;overflow:visible}
+.kx-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--track);font-size:14px;line-height:20px;color:var(--ink-muted)}
+.kx-row:first-of-type{margin-top:auto}.kx-row strong{color:var(--ink);font-weight:600;text-align:right}.kx-row strong.k-gain{color:var(--gain)}.kx-row strong.k-loss{color:var(--loss)}
+.kx-ten{display:flex;gap:6px}.kx-ten i{flex:1;max-width:22px;aspect-ratio:1;border-radius:50%;border:2px solid var(--loss);box-sizing:border-box}.kx-ten i.w{background:var(--gain);border-color:var(--gain)}
+.kx-bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden}.kx-bar i{display:block;height:100%;border-radius:5px;background:var(--accent)}.kx-bar i.g{background:var(--gain)}.kx-bar i.l{background:var(--loss)}
+.kx-pic .days{margin:0}.kx-pic .day b{font:600 12px/16px var(--font-sans);margin:0}
 .kpi b{display:block;font:600 30px/34px var(--font-serif);margin-top:4px}
 .kpi small{display:block;font-size:12px;line-height:16px;color:var(--ink-muted);margin-top:2px}
 .card{padding:24px}
@@ -835,7 +844,7 @@ function renderOverview(month, now) {
   const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
   $('days').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d, i) => {
     const day = new Date(mon); day.setDate(mon.getDate() + i);
-    const ts = month.filter(t => t.tOut.startsWith(day.toLocaleDateString('sv'))), v = usum(ts);
+    const ts = live().filter(t => t.tOut.startsWith(day.toLocaleDateString('sv'))), v = usum(ts);
     return `<div class="day"${ts.length ? lnk('day', day.toLocaleDateString('sv')) : ''}>${d}<b class="${ts.length && v != null ? (v >= 0 ? 'k-gain' : 'k-loss') : 'k-muted'}">${ts.length ? fmtU(v) : '–'}</b></div>`;
   }).join('');
   const bv = t => uval(t) ?? t.net, best = month.reduce((a, t) => !a || bv(t) > bv(a) ? t : a, null), worst = month.reduce((a, t) => !a || bv(t) < bv(a) ? t : a, null), ux = t => uval(t) == null ? eur(t.net) : fmtU(uval(t)); // ponytail: no R/% on a trade = show its €
@@ -856,25 +865,77 @@ try { if (localStorage.getItem('kompas-ins') === '0') $('insHead').click(); } ca
 // ---- motion helpers ----
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-motion');
 $('flies').innerHTML = Array.from({ length: 14 }, () => `<i style="left:${Math.random() * 100}%;top:${55 + Math.random() * 40}%;--d:${7 + Math.random() * 7}s;--w:-${Math.random() * 10}s;--x:${Math.random() * 60 - 30}px;--y:${-20 - Math.random() * 40}px"></i>`).join('');
-// Home on phone, "Big cards": the stat tiles become a stack you swipe; the cards next to the front one sit behind it with their edges showing
-function deck(x) {
+// Home on phone, "Big cards": the front card follows your finger and slides off to the left; the next ones wait behind it with their right edge showing
+const DECK = { pos: 0 };
+function deckPaint() {
   const t = $('kpis').querySelector('.kpi-track'); if (!t) return;
-  if (x != null) t.scrollLeft = x;
-  const fx = () => {
-    if (getComputedStyle(t).display !== 'flex') return;
-    const c = t.scrollLeft + t.clientWidth / 2, cs = [...t.children], step = cs[1] ? cs[1].offsetLeft - cs[0].offsetLeft : 1; let front = 0, best = 1e9;
-    cs.forEach((k, i) => { const d = (k.offsetLeft + k.offsetWidth / 2 - c) / step, a = Math.min(Math.abs(d), 2.6), v = Math.sign(d) * (a <= 1 ? a * 38 : 38 + (a - 1) * 26); // neighbours tuck in behind: 28px of the next card shows, a sliver of the one after
-      k.style.transform = `translateX(${v - d * step}px) scale(${1 - a * .07})`; k.style.zIndex = 20 - Math.round(a * 4); k.style.setProperty('--in', Math.max(0, 1 - a * 1.6).toFixed(2)); k.dataset.front = a < .5 ? '1' : ''; k.style.opacity = a > 2.6 ? 0 : 1; if (a < best) { best = a; front = i; } });
-    const dots = $('kpis').querySelector('.kpi-dots'); dots.innerHTML = cs.map((_, i) => i === front ? '<i></i>' : '<button type="button" tabindex="-1"></button>').join('');
-    dots.querySelectorAll('button').forEach((b, j) => { const i = j >= front ? j + 1 : j; b.onclick = () => t.scrollTo({ left: cs[i].offsetLeft - (t.clientWidth - cs[i].offsetWidth) / 2, behavior: 'smooth' }); });
-  };
-  t.onscroll = () => requestAnimationFrame(fx); fx();
-  if (!t.dataset.tap) { t.dataset.tap = 1; t.addEventListener('click', e => { const k = e.target.closest('.kpi'); if (getComputedStyle(t).display === 'flex' && k && !k.dataset.front) { e.preventDefault(); e.stopPropagation(); t.scrollTo({ left: k.offsetLeft - (t.clientWidth - k.offsetWidth) / 2, behavior: 'smooth' }); } }, true); } // a card behind comes to the front first
+  const on = getComputedStyle(t).display === 'grid', cs = [...t.children], go = (cs[0]?.offsetWidth || 0) + 8, front = Math.round(DECK.pos); // go = how far a card travels: a sliver of 8px stays visible on the left
+  cs.forEach((k, i) => {
+    if (!on) { k.style.transform = k.style.zIndex = k.style.visibility = ''; return; }
+    const d = i - DECK.pos, b = Math.min(Math.max(d, 0), 3);
+    k.style.zIndex = cs.length - i; k.style.visibility = d > 2.99 || d < -1.99 ? 'hidden' : '';
+    k.style.transform = d < 0 ? `translate3d(${Math.max(d, -1) * go + Math.min(d + 1, 0) * 20}px,0,0)` : `translate3d(${b * 15}px,0,0) scale(${1 - b * .05})`;
+  });
+  $('kpis').querySelectorAll('.kpi-dots button').forEach((x, i) => x.classList.toggle('on', i === front));
 }
-addEventListener('resize', () => deck());
+function deckTo(i) { // glide to card i
+  const n = $('kpis').querySelectorAll('.kpi-track>.kpi').length; DECK.to = Math.max(0, Math.min(n - 1, i)); cancelAnimationFrame(DECK.raf);
+  if (calm()) { DECK.pos = DECK.to; return deckPaint(); }
+  let last = performance.now();
+  const step = now => { DECK.pos += (DECK.to - DECK.pos) * (1 - Math.exp(-Math.min(now - last, 50) / 75)); last = now; if (Math.abs(DECK.to - DECK.pos) < .002) DECK.pos = DECK.to; deckPaint(); if (DECK.pos !== DECK.to) DECK.raf = requestAnimationFrame(step); };
+  DECK.raf = requestAnimationFrame(step);
+}
+{ const el = $('kpis'); let s = null, moved = false;
+  const deckOn = e => { const t = e.target.closest('.kpi-track'); return t && getComputedStyle(t).display === 'grid' ? t : null; };
+  el.addEventListener('pointerdown', e => { const t = deckOn(e); moved = false; if (!t || !e.isPrimary || e.button) return; s = { id: e.pointerId, x: e.clientX, y: e.clientY, i: Math.round(DECK.to ?? DECK.pos), w: t.children[0].offsetWidth + 8, n: t.children.length, h: [], t }; });
+  el.addEventListener('pointermove', e => {
+    if (!s || e.pointerId !== s.id) return;
+    if (!s.on) { const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if (Math.max(dx, dy) < 6) return; if (dy > dx) { s = null; return; } s.on = moved = true; cancelAnimationFrame(DECK.raf); s.x = e.clientX; s.p = DECK.pos; try { s.t.setPointerCapture(e.pointerId); } catch {} }
+    let p = s.p - (e.clientX - s.x) / s.w; if (p < 0) p *= .3; if (p > s.n - 1) p = s.n - 1 + (p - s.n + 1) * .3; // a little rubber at both ends
+    DECK.pos = p; deckPaint(); s.h.push([e.timeStamp, e.clientX]); while (s.h.length > 2 && e.timeStamp - s.h[0][0] > 90) s.h.shift();
+  });
+  const end = e => { if (!s || e.pointerId !== s.id) return; const q = s; s = null; if (!q.on) return;
+    const [a, b] = [q.h[0], q.h.at(-1)], v = b && b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px per ms: a quick flick is enough
+    const to = Math.abs(v) > .25 ? (v < 0 ? Math.floor(DECK.pos) + 1 : Math.ceil(DECK.pos) - 1) : Math.round(DECK.pos); deckTo(Math.max(q.i - 1, Math.min(q.i + 1, to))); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('dragstart', e => { if (deckOn(e)) e.preventDefault(); });
+  el.addEventListener('click', e => { // after a swipe nothing opens; an edge brings its card forward
+    const dot = e.target.closest('.kpi-dots button'); if (dot) { deckTo([...dot.parentNode.children].indexOf(dot)); return; }
+    const t = deckOn(e), k = t && e.target.closest('.kpi'); if (!k) return; const i = [...t.children].indexOf(k);
+    if (moved || i !== Math.round(DECK.pos)) { e.preventDefault(); e.stopPropagation(); if (!moved) deckTo(i); } moved = false;
+  }, true);
+  el.addEventListener('focusin', e => { const t = deckOn(e), k = t && e.target.closest('.kpi'); if (k && e.target.matches(':focus-visible')) deckTo([...t.children].indexOf(k)); });
+}
+addEventListener('resize', deckPaint);
+// what a big card shows under its number: one small picture and two or three lines
+function deckMore(all, month, week, wins, losses, now) {
+  const R = (k, v, c = '') => `<div class="kx-row"><span>${k}</span><strong class="${c}">${v}</strong></div>`, tone = v => v == null ? '' : cls(v), wrap = (pic, rows) => `<div class="kx"><div class="kx-pic">${pic}</div>${rows.join('')}</div>`;
+  const by = [...all].sort((a, b) => a.tOut.localeCompare(b.tOut)), x = riskNow(now), bar = (w, c = '') => `<div class="kx-bar"><i class="${c}" style="width:${Math.round(Math.max(0, Math.min(1, w || 0)) * 100)}%"></i></div>`;
+  const [pa, pb] = period('Month', new Date(now.getFullYear(), now.getMonth() - 1, 15)), prev = between(all, pa, pb), pn = pa.toLocaleDateString('en-GB', { month: 'long' });
+  const lw = usum(between(all, ...period('Week', addDays(now, -7))));
+  // running result of the last 30 trades
+  let run = 0; const c = [0, ...by.slice(-30).map(t => run += t.net)], lo = Math.min(...c), sp = Math.max(...c) - lo || 1, pts = c.map((v, i) => `${(i / Math.max(1, c.length - 1) * 300).toFixed(1)},${(74 - (v - lo) / sp * 68).toFixed(1)}`).join(' ');
+  const line = c.length > 2 ? `<svg viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,80 ${pts} 300,80" fill="var(--accent)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span>Result of your last ${c.length - 1} trades</span>` : '<span>Your line starts after a few trades</span>';
+  // one bar per trading day this month
+  const ds = Object.entries(groupBy(month, t => dkey(t.tOut))).map(([d, a]) => [d, usum(a) ?? 0]).sort((a, b) => a[0].localeCompare(b[0])), mx = Math.max(1e-9, ...ds.map(d => Math.abs(d[1]))), bw = Math.min(26, 300 / Math.max(1, ds.length));
+  const bars = ds.length ? `<svg viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="300" y1="40" y2="40" stroke="var(--track)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${ds.map(([, v], i) => { const h = Math.max(2, Math.abs(v) / mx * 37); return `<rect x="${(i * bw + bw * .15).toFixed(1)}" y="${(v < 0 ? 41 : 39 - h).toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="var(--${v < 0 ? 'loss' : 'gain'})"/>`; }).join('')}</svg><span>${ds.length} trading day${ds.length === 1 ? '' : 's'}</span>` : '<span>No closed trades yet this month</span>';
+  const srt = [...ds].sort((a, b) => b[1] - a[1]), dn = d => fmtDay(d + 'T12:00').replace(',', '');
+  const ten = by.slice(-10), tw = ten.filter(t => t.net > 0).length;
+  const tg = by.filter(t => t.plan != null); let row = 0; for (let i = tg.length - 1; i >= 0 && tg[i].plan; i--) row++;
+  const po = planOf(month), mis = most(month.flatMap(t => t.mistakes || [])), aw = avgU(wins), al = avgU(losses), top = Math.max(aw, al) || 1, gw = sum(wins), gl = Math.abs(sum(losses)), u = v => fmtU(v).replace(/^[+\u2212]\u2060?/, '');
+  const need = aw && al ? al / (aw + al) : null;
+  return [
+    wrap(line, [R('This month', fmtU(usum(month)), tone(usum(month))), R('Risk per trade now', riskEur(x.now1)), R('Below your peak', x.bal == null ? '–' : (x.dd * 100).toFixed(1) + '%')]),
+    wrap(bars, [R('Best day', srt[0] ? `${dn(srt[0][0])} · ${fmtU(srt[0][1])}` : '–'), R('Hardest day', srt.length > 1 ? `${dn(srt.at(-1)[0])} · ${fmtU(srt.at(-1)[1])}` : '–'), R(pn, fmtU(usum(prev)), tone(usum(prev)))]),
+    wrap(ten.length ? `<div class="kx-ten" role="img" aria-label="Last ${ten.length} trades: ${tw} won">${ten.map(t => `<i class="${t.net > 0 ? 'w' : ''}"></i>`).join('')}</div><span>Last ${ten.length} trades, newest right · ${tw} won</span>` : '<span>No closed trades yet</span>', [R('Needed to break even', need == null ? '–' : pct(need)), R(pn, prev.length ? pct(winRate(prev)) : '–'), R('All trades', all.length ? pct(winRate(all)) : '–')]),
+    wrap(`${bar(po.n ? po.k / po.n : 0, 'g')}<span>${po.n ? `${pct(po.k / po.n)} of your tagged trades by plan` : 'Tag a trade to start'}</span>`, [R('By plan in a row', row), R('Most common mistake', mis ? esc(mis) : 'none tagged'), R('Still to tag', month.length - po.n)]),
+    wrap(`<div class="days">${$('days').innerHTML}</div>`, [R('Won', week.length ? `${week.filter(t => t.net > 0).length} of ${week.length}` : '–'), R('Last week', fmtU(lw), tone(lw)), R('Weekly stop', `−${riskEur(x.oneR && x.c.week * x.oneR)} · −${x.c.week}R`)]),
+    wrap(aw || al ? `<span>Average win ${u(aw)}</span>${bar(aw / top, 'g')}<span>Average loss ${u(al)}</span>${bar(al / top, 'l')}` : '<span>No closed trades yet this month</span>', [R('Earned per €1 lost', gl ? '€' + (gw / gl).toFixed(2) : '–'), R('Biggest win', wins.length ? fmtU(usum([wins.reduce((a, t) => t.net > a.net ? t : a)])) : '–'), R('Biggest loss', losses.length ? fmtU(usum([losses.reduce((a, t) => t.net < a.net ? t : a)])) : '–')])
+  ];
+}
 function countUp(root) { // numbers in the stat cards count up once, on the first view
   if (calm()) return;
-  root.querySelectorAll('.kpi b').forEach(b => {
+  root.querySelectorAll('.kpi>b').forEach(b => {
     const m = b.textContent.match(/-?[\d.]+/); if (!m) return;
     const end = +m[0], dec = (m[0].split('.')[1] || '').length, tpl = b.textContent, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / 900), e = 1 - (1 - k) ** 3; b.textContent = tpl.replace(m[0], (end * e).toFixed(dec)); if (k < 1) requestAnimationFrame(step); };
@@ -1182,13 +1243,13 @@ function renderHome(data) {
     ['Month', fmtU(uM), `${month.length} trades`, cls(uM ?? 0), 'calendar'],
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, '', 'trades', 'f:won'],
     ['Plan kept', planOf(month).txt, planOf(month).sub, '', 'trades', planOf(month).k === planOf(month).n ? 'f:all' : 'f:off'],
-    ['This week', fmtU(uW), `${week.length} trades`, cls(uW ?? 0), 'review'],
+    ['This week', fmtU(uW), `${week.length} trades`, uW == null ? 'k-muted' : cls(uW), 'review'],
     ['Win vs loss', avgU(losses) ? (avgU(wins) / avgU(losses)).toFixed(1) + '×' : '–', `avg ${fmtU(avgU(wins)).replace(/^[+\u2212]\u2060?/, '')} vs ${fmtU(avgU(losses)).replace(/^[+\u2212]\u2060?/, '')}`, '', 'insights']
   ];
-  const trk = $('kpis').querySelector('.kpi-track'), keepX = trk?.scrollLeft || 0;
-  $('kpis').innerHTML = `<div class="kpi-track">${kpis.map(([k, v, sub, c, to, arg]) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('')}</div><div class="k-dots kpi-dots" aria-hidden="true"></div>`;
-  deck(keepX);
   renderOverview(month, now);
+  const more = deckMore(all, month, week, wins, losses, now), kh = `<div class="kpi-track">${kpis.map(([k, v, sub, c, to, arg], i) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small>${more[i]}</div>`).join('')}</div><div class="k-dots kpi-dots" aria-hidden="true">${kpis.map(() => '<button type="button" tabindex="-1"></button>').join('')}</div>`;
+  if (kh !== DECK.html) { DECK.html = kh; $('kpis').innerHTML = kh; } // unchanged numbers: leave the cards alone, also mid-swipe
+  deckPaint();
   $('insList').innerHTML = insightsFor(month, 'this month').slice(0, 4).map(([v, t, to, arg]) => `<div class="ins-item"${to ? lnk(to, arg) : ''}><b>${v}</b>${t}</div>`).join('');
   const GL = activeGoals(), NEED = needGoals(), MAXG = NEED.length ? 3 : 4; // Home shows 4 goals at most, the rest lives in the Goals tab
   $('goals').innerHTML = GL.slice(0, MAXG).map(g => {
@@ -1876,7 +1937,7 @@ V.settings = () => {
     el.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { $('main').dataset.layout = b.dataset.lay; local('kompas-layout', b.dataset.lay); render(true); });
     el.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { local('kompas-tod', b.dataset.th); applyTod(); render(true); });
     bindUnits(el);
-    el.querySelectorAll('[data-deck]').forEach(b => b.onclick = () => { $('main').dataset.deck = b.dataset.deck; local('kompas-deck', b.dataset.deck); const t = $('kpis').querySelector('.kpi-track'); [...(t?.children || [])].forEach(k => k.removeAttribute('style')); deck(0); render(true); });
+    el.querySelectorAll('[data-deck]').forEach(b => b.onclick = () => { $('main').dataset.deck = b.dataset.deck; local('kompas-deck', b.dataset.deck); DECK.pos = DECK.to = 0; deckPaint(); render(true); });
     el.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { local('kompas-motion', b.dataset.mo); applyMotion(); render(true); });
     el.querySelector('[data-backup]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 1)], { type: 'application/json' })); a.download = `kompas-backup-${ymd(new Date())}.json`; a.click(); };
     el.querySelector('[data-reset]')?.addEventListener('click', () => { localStorage.removeItem('kompas-demo-2'); location.reload(); });
