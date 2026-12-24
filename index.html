@@ -78,6 +78,17 @@ main{position:relative;z-index:1;padding:112px 48px 48px;display:grid;gap:24px;m
 .row-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#homeUnits{margin-left:auto;flex-wrap:nowrap;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--glass);border:1px solid var(--glass-border);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#homeUnits .k-btn--chip{min-height:36px;min-width:36px;padding:0 10px;margin:0;border-color:transparent;background:transparent}#homeUnits .k-btn--chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}@media (max-width:640px){.hero .row-btns{flex-wrap:nowrap;gap:8px}.hero .row-btns>.k-btn{padding:0 14px;font-size:14px;min-height:40px;white-space:nowrap}#homeUnits .k-btn--chip{min-height:32px;min-width:30px;padding:0 8px}}main[data-layout="a"] #homeUnits{margin-left:0}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .kpi{padding:16px 18px}
+.kpi-track{display:contents}.kpis .kpi-dots{display:none}
+@media (max-width:640px){
+  main[data-deck="cards"] .kpis{display:block;margin:0 -14px;min-width:0}
+  main[data-deck="cards"] .kpi-track{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 10%;scrollbar-width:none;overscroll-behavior-x:contain}
+  main[data-deck="cards"] .kpi-track::-webkit-scrollbar{display:none}
+  main[data-deck="cards"] .kpi-track>.kpi{flex:0 0 80%;margin:0 -3%;scroll-snap-align:center;min-height:170px;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;transform-origin:50% 50%;will-change:transform;background:var(--glass-strong)}
+  main[data-deck="cards"] .kpi-track>.kpi b{font-size:48px;line-height:52px;margin:10px 0 6px}
+  main[data-deck="cards"] .kpi-track>.kpi small{font-size:14px}
+  main[data-deck="cards"] .kpi-track>.kpi>*{opacity:var(--in,1);transition:opacity .2s}
+  main[data-deck="cards"] .kpis .kpi-dots{display:flex;margin:6px 0 0}
+}
 .kpi b{display:block;font:600 30px/34px var(--font-serif);margin-top:4px}
 .kpi small{display:block;font-size:12px;line-height:16px;color:var(--ink-muted);margin-top:2px}
 .card{padding:24px}
@@ -834,7 +845,7 @@ function renderOverview(month, now) {
 
 // ---- layout: B (dashboard left) by default, A (centred) as a setting ----
 // only a or b exist: an old saved value (like c from the early mock-ups) breaks the grid, so fall back to b
-try { const l = new URLSearchParams(location.search).get('l') || localStorage.getItem('kompas-layout'); $('main').dataset.layout = l === 'a' ? 'a' : 'b'; } catch {}
+try { const l = new URLSearchParams(location.search).get('l') || localStorage.getItem('kompas-layout'); $('main').dataset.layout = l === 'a' ? 'a' : 'b'; $('main').dataset.deck = localStorage.getItem('kompas-deck') || 'cards'; } catch {}
 // ---- insights box on Home (open/closed remembered) ----
 $('insHead').onclick = () => {
   const o = $('insBox').dataset.open !== 'true'; $('insBox').dataset.open = o; $('insHead').setAttribute('aria-expanded', o);
@@ -845,6 +856,22 @@ try { if (localStorage.getItem('kompas-ins') === '0') $('insHead').click(); } ca
 // ---- motion helpers ----
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-motion');
 $('flies').innerHTML = Array.from({ length: 14 }, () => `<i style="left:${Math.random() * 100}%;top:${55 + Math.random() * 40}%;--d:${7 + Math.random() * 7}s;--w:-${Math.random() * 10}s;--x:${Math.random() * 60 - 30}px;--y:${-20 - Math.random() * 40}px"></i>`).join('');
+// Home on phone, "Big cards": the stat tiles become a stack you swipe; the cards next to the front one sit behind it with their edges showing
+function deck(x) {
+  const t = $('kpis').querySelector('.kpi-track'); if (!t) return;
+  if (x != null) t.scrollLeft = x;
+  const fx = () => {
+    if (getComputedStyle(t).display !== 'flex') return;
+    const c = t.scrollLeft + t.clientWidth / 2, cs = [...t.children], step = cs[1] ? cs[1].offsetLeft - cs[0].offsetLeft : 1; let front = 0, best = 1e9;
+    cs.forEach((k, i) => { const d = (k.offsetLeft + k.offsetWidth / 2 - c) / step, a = Math.min(Math.abs(d), 2.6), v = Math.sign(d) * (a <= 1 ? a * 38 : 38 + (a - 1) * 26); // neighbours tuck in behind: 28px of the next card shows, a sliver of the one after
+      k.style.transform = `translateX(${v - d * step}px) scale(${1 - a * .07})`; k.style.zIndex = 20 - Math.round(a * 4); k.style.setProperty('--in', Math.max(0, 1 - a * 1.6).toFixed(2)); k.dataset.front = a < .5 ? '1' : ''; k.style.opacity = a > 2.6 ? 0 : 1; if (a < best) { best = a; front = i; } });
+    const dots = $('kpis').querySelector('.kpi-dots'); dots.innerHTML = cs.map((_, i) => i === front ? '<i></i>' : '<button type="button" tabindex="-1"></button>').join('');
+    dots.querySelectorAll('button').forEach((b, j) => { const i = j >= front ? j + 1 : j; b.onclick = () => t.scrollTo({ left: cs[i].offsetLeft - (t.clientWidth - cs[i].offsetWidth) / 2, behavior: 'smooth' }); });
+  };
+  t.onscroll = () => requestAnimationFrame(fx); fx();
+  if (!t.dataset.tap) { t.dataset.tap = 1; t.addEventListener('click', e => { const k = e.target.closest('.kpi'); if (getComputedStyle(t).display === 'flex' && k && !k.dataset.front) { e.preventDefault(); e.stopPropagation(); t.scrollTo({ left: k.offsetLeft - (t.clientWidth - k.offsetWidth) / 2, behavior: 'smooth' }); } }, true); } // a card behind comes to the front first
+}
+addEventListener('resize', () => deck());
 function countUp(root) { // numbers in the stat cards count up once, on the first view
   if (calm()) return;
   root.querySelectorAll('.kpi b').forEach(b => {
@@ -1158,7 +1185,9 @@ function renderHome(data) {
     ['This week', fmtU(uW), `${week.length} trades`, cls(uW ?? 0), 'review'],
     ['Win vs loss', avgU(losses) ? (avgU(wins) / avgU(losses)).toFixed(1) + '×' : '–', `avg ${fmtU(avgU(wins)).replace(/^[+\u2212]\u2060?/, '')} vs ${fmtU(avgU(losses)).replace(/^[+\u2212]\u2060?/, '')}`, '', 'insights']
   ];
-  $('kpis').innerHTML = kpis.map(([k, v, sub, c, to, arg]) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('');
+  const trk = $('kpis').querySelector('.kpi-track'), keepX = trk?.scrollLeft || 0;
+  $('kpis').innerHTML = `<div class="kpi-track">${kpis.map(([k, v, sub, c, to, arg]) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small></div>`).join('')}</div><div class="k-dots kpi-dots" aria-hidden="true"></div>`;
+  deck(keepX);
   renderOverview(month, now);
   $('insList').innerHTML = insightsFor(month, 'this month').slice(0, 4).map(([v, t, to, arg]) => `<div class="ins-item"${to ? lnk(to, arg) : ''}><b>${v}</b>${t}</div>`).join('');
   const GL = activeGoals(), NEED = needGoals(), MAXG = NEED.length ? 3 : 4; // Home shows 4 goals at most, the rest lives in the Goals tab
@@ -1824,6 +1853,7 @@ V.settings = () => {
       <label class="k-field">Balance now (€)${curAcct() === 'all' ? ' · pick one account first' : ''}<input class="k-input" type="number" step="0.01" inputmode="decimal" data-bal value="${curAcct() === 'all' ? '' : balNow() ?? ''}" style="max-width:240px"${curAcct() === 'all' ? ' disabled' : ''}><span class="k-muted" style="font-weight:400">Filled in from your broker files when they have it. Type it here to correct it; trades you close later are added on top.</span></label></section>
     <section class="k-sec"><h3>Look</h3>
       <div class="k-field">Home layout<div class="k-chips">${chip('data-lay="b"', 'Dashboard left', lay === 'b')}${chip('data-lay="a"', 'Centred', lay === 'a')}</div></div>
+      <div class="k-field">Home on phone<div class="k-chips">${chip('data-deck="cards"', 'Big cards you swipe', ($('main').dataset.deck || 'cards') === 'cards')}${chip('data-deck="tiles"', 'Small tiles', $('main').dataset.deck === 'tiles')}</div></div>
       <div class="k-field">Scene and theme<div class="k-chips">${chip('data-th="auto"', 'Follow the time of day', th === 'auto')}${TODS.map(t => chip(`data-th="${t.id}"`, `Always ${t.name.toLowerCase()}`, th === t.id)).join('')}</div></div>
       <div class="k-field">Motion<div class="k-chips">${chip('data-mo="auto"', 'Follow my device', mo === 'auto')}${chip('data-mo="off"', 'Off', mo === 'off')}</div></div>
       <div class="k-field">Units in Calendar and weeks<div class="k-chips">${Object.entries(UNITS).map(([k, v]) => chip(`data-unit="${k}"`, v, unit === k)).join('')}</div><span class="k-muted" style="font-weight:400">% is each result against your balance just before it closed. R needs the first stop, which only some of your trades have.</span></div></section>
@@ -1846,6 +1876,7 @@ V.settings = () => {
     el.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { $('main').dataset.layout = b.dataset.lay; local('kompas-layout', b.dataset.lay); render(true); });
     el.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { local('kompas-tod', b.dataset.th); applyTod(); render(true); });
     bindUnits(el);
+    el.querySelectorAll('[data-deck]').forEach(b => b.onclick = () => { $('main').dataset.deck = b.dataset.deck; local('kompas-deck', b.dataset.deck); const t = $('kpis').querySelector('.kpi-track'); [...(t?.children || [])].forEach(k => k.removeAttribute('style')); deck(0); render(true); });
     el.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { local('kompas-motion', b.dataset.mo); applyMotion(); render(true); });
     el.querySelector('[data-backup]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 1)], { type: 'application/json' })); a.download = `kompas-backup-${ymd(new Date())}.json`; a.click(); };
     el.querySelector('[data-reset]')?.addEventListener('click', () => { localStorage.removeItem('kompas-demo-2'); location.reload(); });
