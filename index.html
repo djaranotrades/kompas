@@ -1945,17 +1945,17 @@ V.settings = () => {
   }];
 };
 // ---- compound plan: what your numbers do over time if the edge holds (expected value, no luck in it)
-const CP0 = { start: 3500, dep: 800, risk: 3, max: 4.5, step: 0.25, wr: 53.7, rr: 2, tpm: 11, months: 24 }; // from the risk & payout plan (Nov 2026)
+const CP0 = { start: 3500, dep: 800, risk: 2, max: 2, step: 0, wr: 53.7, rr: 2, tpm: 11, months: 24 }; // risk from the live plan (Dec 2026); win rate and reward from the 2R backtest, lower than the live trades so far
 const money = v => (v < 0 ? '−€' : '€') + Math.round(Math.abs(v)).toLocaleString('en-GB');
-function compound(c, N = 2000) { // 2000 simulated runs with real luck: losing streaks, the plan's streak sizing and monthly risk steps
-  const edge = c.wr / 100 * c.rr - (1 - c.wr / 100), M = c.months, d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() + 1);
+function compound(c, N = 2000) { // 2000 simulated runs with real luck: losing streaks, streak sizing if it is on, and monthly risk steps
+  const streak = riskCfg().streak, edge = c.wr / 100 * c.rr - (1 - c.wr / 100), M = c.months, d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() + 1);
   let seed = 7; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; // same runs every time
   const ends = Array.from({ length: M }, () => new Float64Array(N));
   for (let n = 0; n < N; n++) {
     let bal = c.start, risk = c.risk, ls = 0;
     for (let m = 0; m < M; m++) {
       const b0 = bal + c.dep; bal = b0;
-      for (let k = 0; k < c.tpm && bal > 0; k++) { const size = ls >= 4 ? .5 : ls >= 2 ? .75 : 1, amt = b0 * risk / 100 * size; if (rnd() < c.wr / 100) { bal += amt * c.rr; ls = 0; } else { bal -= amt; ls++; } }
+      for (let k = 0; k < c.tpm && bal > 0; k++) { const size = !streak ? 1 : ls >= 4 ? .5 : ls >= 2 ? .75 : 1, amt = b0 * risk / 100 * size; if (rnd() < c.wr / 100) { bal += amt * c.rr; ls = 0; } else { bal -= amt; ls++; } }
       bal = Math.max(0, bal); risk = bal > b0 ? Math.min(c.max, risk + c.step) : Math.max(c.risk, risk - c.step); ends[m][n] = bal;
     }
   }
@@ -1973,7 +1973,10 @@ function myStats(from = '') { // win rate, reward-to-risk and trades a month fro
 }
 // ---- Risk: the risk & payout plan, live on your balance ----
 // ponytail: deposits only count once you update the balance; peak and backstop are replayed from closed trades since the plan start
-const RISK0 = { from: '2026-12-18', base: 3, step: .25, max: 4.5, week: 4, target: 2, back: true };
+// Fits how he trades live since Nov 2026: swings held for days, several open at once, no fixed 2R exit (analyses/live-swing-risk.py).
+// open / same = most risk (in % of the balance) in all open trades together / in trades on the same side of one currency
+const RISK0 = { from: '2026-12-18', base: 2, step: 0, max: 3, week: 4, open: 10, same: 6, streak: false, back: true };
+const fits = (cap, pct) => Math.max(1, Math.floor(cap / pct + 1e-9)); // how many full-size trades fit under a cap
 const riskCfg = () => ({ ...RISK0, ...DATA.risk });
 function riskNow(now = new Date()) {
   const c = riskCfg(), ts = live().filter(t => t.tOut).sort((a, b) => a.tOut.localeCompare(b.tOut)), m0 = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
@@ -1984,14 +1987,14 @@ function riskNow(now = new Date()) {
   }
   const bal = balNow(), b0 = bal == null ? null : bal - sum(ts.filter(t => t.tOut >= m0)), oneR = b0 == null ? null : b0 * pct_ / 100;
   let streak = 0; for (let i = ts.length - 1; i >= 0; i--) { if (ts[i].net > 0) break; if (ts[i].net < 0) streak++; }
-  const size = streak >= 4 ? .5 : streak >= 2 ? .75 : 1;
+  const size = !c.streak ? 1 : streak >= 4 ? .5 : streak >= 2 ? .75 : 1;
   const wk = sum(ts.filter(t => new Date(t.tOut) >= monOf(now))), wkR = oneR ? wk / oneR : null;
   let peak = 0, back = false, dd = 0; // replay balances after each trade since the plan start
   if (bal != null) { const since = ts.filter(t => t.tOut >= c.from); let b = bal - sum(since); peak = b;
     for (const t of since) { b += t.net; peak = Math.max(peak, b); dd = peak ? (peak - b) / peak : 0; if (dd >= .15) back = true; else if (dd <= .075) back = false; } }
   back = c.back && back;
-  const now1 = oneR == null ? null : oneR * size * (back ? .5 : 1);
-  return { c, pct: pct_, bal, b0, oneR, streak, size, wkR, stop: wkR != null && wkR <= -c.week, peak, dd, back, now1, n: ts.filter(t => t.tOut >= c.from).length, wr: winRate(ts.filter(t => t.tOut >= c.from)) };
+  const now1 = oneR == null ? null : oneR * size * (back ? .5 : 1), rs = ts.filter(t => t.tOut >= c.from && t.r != null);
+  return { c, pct: pct_, bal, b0, oneR, streak, size, wkR, stop: wkR != null && wkR <= -c.week, peak, dd, back, now1, n: rs.length, avg: rs.length ? sum(rs.map(t => ({ net: t.r }))) / rs.length : null };
 }
 const riskFmt = (x, v) => v == null ? '–' : unit === 'pct' ? (x.b0 ? (v / x.b0 * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '–') : unit === 'r' ? (x.oneR ? (v / x.oneR).toFixed(2).replace(/\.?0+$/, '') + 'R' : '–') : priv('€' + Math.round(v).toLocaleString('en-GB'));
 const riskEur = v => v == null ? '–' : priv('€' + Math.round(v).toLocaleString('en-GB'));
@@ -2000,18 +2003,19 @@ V.risk = () => {
   const x = riskNow(), c = x.c, F = v => x.oneR ? riskFmt(x, v) : '–', mName = new Date().toLocaleDateString('en-GB', { month: 'long' });
   localStorage.setItem('kompas-riskseen', ymd(new Date()).slice(0, 7));
   const al = riskAlert(x), tile = (k, v, sub, tone = '') => `<div class="k-glass kpi"><span class="k-label">${k}</span><b class="${tone}">${v}</b><small>${sub}</small></div>`;
+  const nOpen = fits(c.open, x.pct), nSame = Math.min(nOpen, fits(c.same, x.pct));
   const rules = [
-    `Risk per trade: <b>${x.pct}%</b> of your balance at the start of ${mName} (${riskEur(x.b0)}). That is 1R = <b>${riskEur(x.oneR)}</b>.`,
-    `Scale once a month: after a green month +${c.step}%, after a red month −${c.step}%. Never below ${c.base}%, never above ${c.max}%.`,
-    `Losing streak: after 2 losses in a row trade at ¾ size (<b>${F(x.oneR * .75)}</b>), after 4 in a row at ½ size (<b>${F(x.oneR * .5)}</b>). One win and you are back to full size.`,
+    `Risk per trade: <b>${x.pct}%</b> of your balance at the start of ${mName} (${riskEur(x.b0)}). That is 1R = <b>${riskEur(x.oneR)}</b>.${c.step ? ` After a green month +${c.step}%, after a red month −${c.step}%, between ${c.base}% and ${c.max}%.` : ` This amount stays fixed for all of ${mName}, after a win and after a loss. Next month it is set again from your balance.`}`,
+    `All open trades together: at most <b>${c.open}%</b> at risk, so <b>${nOpen} trade${nOpen === 1 ? '' : 's'}</b>. A trade with its stop at break-even or better does not count.`,
+    `Same bet: at most <b>${nSame} trade${nSame === 1 ? '' : 's'}</b> on the same side of one currency. Short AUDJPY, CADJPY and EURJPY is one big bet on the yen.`,
+    ...(c.streak ? [`Losing streak: after 2 losses in a row trade at ¾ size (<b>${F(x.oneR * .75)}</b>), after 4 in a row at ½ size (<b>${F(x.oneR * .5)}</b>). One win and you are back to full size.`] : []),
     `Weekly stop: at −${c.week}R for the week (<b>−${F(c.week * x.oneR)}</b>), no new trades until Monday. Open trades keep running.`,
     `Backstop${c.back ? '' : ' (off)'}: 15% below your highest balance, trade at half size until you are back within 7.5%.`,
-    `Target ${c.target}R (<b>${F(c.target * x.oneR)}</b>) with a 1R stop. Always set a stop, or your R does not exist.`,
+    'Stop and target come from the chart, set before you enter. No fixed 2R. Without a stop your R does not exist.',
     'Payouts: nothing while you are below your working balance. Keep your monthly deposit going.'];
   const checks = [
-    `After 50 live trades: win rate under 46%? Back to a flat ${c.base}% and test again. <span class="k-muted">Now ${x.n} of 50${x.n ? ', ' + pct(x.wr) + ' won' : ''}.</span>`,
-    'Fewer than 83% of the trades that reach 1.5R also reach 2R? Test the target again.',
-    `A 30% drawdown: stop trading live and check whether your edge still exists. <span class="k-muted">Now ${(x.dd * 100).toFixed(1)}% below your peak.</span>`,
+    `After 50 trades under these rules, look at your average per trade. <b>+0.4R or more</b>: 3% risk is earned. <b>Under +0.2R</b>: stay at 2%, or go back to it, and review your trades. <span class="k-muted">Now ${x.n} of 50${x.n ? `, average ${x.avg < 0 ? '−' : '+'}${Math.abs(x.avg).toFixed(2)}R` : ''}.</span>`,
+    `20% below your peak: stop trading live and check whether your edge still exists. <span class="k-muted">Now ${(x.dd * 100).toFixed(1)}% below your peak.</span>`,
     'Change the rules only at these checkpoints, never in the middle of a losing week.'];
   return ['Risk', `${x.bal == null ? '<p class="k-muted">Set your balance in Settings to see your amounts.</p>' : ''}
     ${al ? `<div class="k-riskbar k-riskbar--warn">${al}</div>` : ''}
@@ -2019,20 +2023,25 @@ V.risk = () => {
       ${tile('Risk now', F(x.now1), x.size < 1 || x.back ? `${x.size < 1 ? (x.size === .5 ? '½' : '¾') + ' size' : ''}${x.back ? ' · backstop ½' : ''}` : 'full size, per trade', x.stop ? 'k-loss' : '')}
       ${tile(mName + ' risk', x.pct + '%', `1R = ${riskEur(x.oneR)}`)}
       ${tile('This week', x.wkR == null ? '–' : (x.wkR > 0 ? '+' : '') + x.wkR.toFixed(1) + 'R', `stop at −${c.week}R`, x.wkR == null ? '' : x.stop ? 'k-loss' : cls(x.wkR))}
-      ${tile('Target', F(c.target * x.oneR), `${c.target}R with a 1R stop`)}
+      ${tile('Open at once', 'max ' + nOpen, `${c.open}% at risk together`)}
     </div>
+    <div class="k-seg" role="group" aria-label="Risk per trade" style="margin-top:14px">${[2, 3].map(v => `<button type="button" class="k-btn k-btn--chip" data-rkbase="${v}" aria-pressed="${c.base === v}">${v}% per trade</button>`).join('')}</div>
     <section class="k-sec"><h3>Your rules</h3><ol class="k-rules">${rules.map(r => `<li>${r}</li>`).join('')}</ol></section>
     <section class="k-sec"><h3>Checkpoints</h3><ol class="k-rules">${checks.map(r => `<li>${r}</li>`).join('')}</ol></section>
     <details class="k-cpm"><summary>Plan settings</summary><div class="k-grid2" style="margin-top:10px">
       <label class="k-field">Plan starts<input class="k-input" type="date" data-rk="from" value="${c.from.length === 7 ? c.from + '-01' : c.from}"></label>
       <label class="k-field">Base risk %<input class="k-input" type="number" step="0.05" data-rk="base" value="${c.base}"></label>
-      <label class="k-field">Monthly step %<input class="k-input" type="number" step="0.05" data-rk="step" value="${c.step}"></label>
+      <label class="k-field">Monthly step % (0 = off)<input class="k-input" type="number" step="0.05" data-rk="step" value="${c.step}"></label>
       <label class="k-field">Max risk %<input class="k-input" type="number" step="0.05" data-rk="max" value="${c.max}"></label>
       <label class="k-field">Weekly stop (R)<input class="k-input" type="number" step="0.5" data-rk="week" value="${c.week}"></label>
-      <label class="k-field">Target (R)<input class="k-input" type="number" step="0.5" data-rk="target" value="${c.target}"></label>
+      <label class="k-field">Max open risk %<input class="k-input" type="number" step="0.5" data-rk="open" value="${c.open}"></label>
+      <label class="k-field">Max per currency side %<input class="k-input" type="number" step="0.5" data-rk="same" value="${c.same}"></label>
+      <label class="k-field">Smaller after losses<select class="k-input" data-rk="streak"><option value="1"${c.streak ? ' selected' : ''}>On</option><option value=""${c.streak ? '' : ' selected'}>Off</option></select></label>
       <label class="k-field">Backstop<select class="k-input" data-rk="back"><option value="1"${c.back ? ' selected' : ''}>On</option><option value=""${c.back ? '' : ' selected'}>Off</option></select></label>
     </div></details>`, el => {
-    el.querySelectorAll('[data-rk]').forEach(i => i.onchange = () => { const k = i.dataset.rk; (DATA.risk ||= {})[k] = k === 'from' ? i.value : k === 'back' ? !!i.value : +i.value; changed(false); renderHome(DATA); render(true); });
+    const set = (k, v) => { if (typeof v === 'number' && !(k === 'step' ? v >= 0 : v > 0)) return render(true); (DATA.risk ||= {})[k] = v; changed(false); renderHome(DATA); render(true); };
+    el.querySelectorAll('[data-rk]').forEach(i => i.onchange = () => { const k = i.dataset.rk; set(k, k === 'from' ? i.value : k === 'back' || k === 'streak' ? !!i.value : +i.value); });
+    el.querySelectorAll('[data-rkbase]').forEach(b => b.onclick = () => set('base', +b.dataset.rkbase));
   }];
 };
 // Home: a thin line when something needs your attention, and once at the start of every month
