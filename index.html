@@ -2005,7 +2005,7 @@ V.risk = () => {
   const al = riskAlert(x), tile = (k, v, sub, tone = '') => `<div class="k-glass kpi"><span class="k-label">${k}</span><b class="${tone}">${v}</b><small>${sub}</small></div>`;
   const nOpen = fits(c.open, x.pct), nSame = Math.min(nOpen, fits(c.same, x.pct));
   const rules = [
-    `Risk per trade: <b>${x.pct}%</b> of your balance at the start of ${mName} (${riskEur(x.b0)}). That is 1R = <b>${riskEur(x.oneR)}</b>.${c.step ? ` After a green month +${c.step}%, after a red month −${c.step}%, between ${c.base}% and ${c.max}%.` : ' The same for every trade, after a win and after a loss.'}`,
+    `Risk per trade: <b>${x.pct}%</b> of your balance at the start of ${mName} (${riskEur(x.b0)}). That is 1R = <b>${riskEur(x.oneR)}</b>.${c.step ? ` After a green month +${c.step}%, after a red month −${c.step}%, between ${c.base}% and ${c.max}%.` : ` This amount stays fixed for all of ${mName}, after a win and after a loss. Next month it is set again from your balance.`}`,
     `All open trades together: at most <b>${c.open}%</b> at risk, so <b>${nOpen} trade${nOpen === 1 ? '' : 's'}</b>. A trade with its stop at break-even or better does not count.`,
     `Same bet: at most <b>${nSame} trade${nSame === 1 ? '' : 's'}</b> on the same side of one currency. Short AUDJPY, CADJPY and EURJPY is one big bet on the yen.`,
     ...(c.streak ? [`Losing streak: after 2 losses in a row trade at ¾ size (<b>${F(x.oneR * .75)}</b>), after 4 in a row at ½ size (<b>${F(x.oneR * .5)}</b>). One win and you are back to full size.`] : []),
