@@ -1996,8 +1996,9 @@ function riskNow(now = new Date()) {
   const now1 = oneR == null ? null : oneR * size * (back ? .5 : 1), rs = ts.filter(t => t.tOut >= c.from && t.r != null);
   return { c, pct: pct_, bal, b0, oneR, streak, size, wkR, stop: wkR != null && wkR <= -c.week, peak, dd, back, now1, n: rs.length, avg: rs.length ? sum(rs.map(t => ({ net: t.r }))) / rs.length : null };
 }
-const riskFmt = (x, v) => v == null ? '–' : unit === 'pct' ? (x.b0 ? (v / x.b0 * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '–') : unit === 'r' ? (x.oneR ? (v / x.oneR).toFixed(2).replace(/\.?0+$/, '') + 'R' : '–') : priv('€' + Math.round(v).toLocaleString('en-GB'));
-const riskEur = v => v == null ? '–' : priv('€' + Math.round(v).toLocaleString('en-GB'));
+const eur0 = v => '€' + (Math.abs(v) < 100 ? v.toFixed(2) : Math.round(v).toLocaleString('en-GB')); // cents matter while the amounts are small
+const riskFmt = (x, v) => v == null ? '–' : unit === 'pct' ? (x.b0 ? (v / x.b0 * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '–') : unit === 'r' ? (x.oneR ? (v / x.oneR).toFixed(2).replace(/\.?0+$/, '') + 'R' : '–') : priv(eur0(v));
+const riskEur = v => v == null ? '–' : priv(eur0(v));
 const riskAlert = x => x.stop ? `Weekly stop hit (${x.wkR.toFixed(1)}R): no new trades until Monday.` : x.back ? 'Backstop on: trade at half size until you are back within 7.5% of your peak.' : x.size < 1 ? `${x.streak} losses in a row: trade at ${x.size === .5 ? '½' : '¾'} size until your next win.` : '';
 V.risk = () => {
   const x = riskNow(), c = x.c, F = v => x.oneR ? riskFmt(x, v) : '–', mName = new Date().toLocaleDateString('en-GB', { month: 'long' });
