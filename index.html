@@ -76,7 +76,7 @@ main{position:relative;z-index:1;padding:112px 48px 48px;display:grid;gap:24px;m
 .hero p{margin:0 0 18px;max-width:520px;font-size:18px;line-height:1.5}
 .hero .k-label{color:var(--ink)}
 .row-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#homeUnits{margin-left:auto;flex-wrap:nowrap;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--glass);border:1px solid var(--glass-border);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#homeUnits .k-btn--chip{min-height:36px;min-width:36px;padding:0 10px;margin:0;border-color:transparent;background:transparent}#homeUnits .k-btn--chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}@media (max-width:640px){.hero .row-btns{flex-wrap:nowrap;gap:8px}.hero .row-btns>.k-btn{padding:0 14px;font-size:14px;min-height:40px;white-space:nowrap}#homeUnits .k-btn--chip{min-height:32px;min-width:30px;padding:0 8px}}main[data-layout="a"] #homeUnits{margin-left:0}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.kpi-track>.kpi:first-child{grid-column:span 2}
 .kpi{padding:16px 18px}
 .kpi-track{display:contents}.kpis .kpi-dots,.kx{display:none}
 @media (max-width:640px){
@@ -170,7 +170,7 @@ main,.a-ins{transition:opacity .3s}
 .soon{padding:40px 0;color:var(--ink-muted);font-size:15px}
 
 @media (max-width:1500px){main[data-layout="b"]{grid-template-columns:minmax(0,440px) minmax(0,440px) minmax(0,320px);grid-template-areas:"hero hero ." "kpis kpis ins" "ov ov ins" "trades goals ins"}.k-drawer{min-width:0;width:calc(100vw - 48px)}}
-@media (max-width:1100px){main[data-layout]{margin:0 auto;max-width:none;grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "kpis kpis" "ov ov" "ins ins" "trades goals"}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){main[data-layout]{margin:0 auto;max-width:none;grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "kpis kpis" "ov ov" "ins ins" "trades goals"}}
 @media (max-width:760px){
   header{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;padding:6px 6px 6px 18px;border-radius:var(--radius-md)}
   header .k-nav,.hdr-add{display:none}
@@ -930,7 +930,8 @@ function deckMore(all, month, week, wins, losses, now) {
     wrap(ten.length ? `<div class="kx-ten" role="img" aria-label="Last ${ten.length} trades: ${tw} won">${ten.map(t => `<i class="${t.net > 0 ? 'w' : ''}"></i>`).join('')}</div><span>Last ${ten.length} trades, newest right · ${tw} won</span>` : '<span>No closed trades yet</span>', [R('Needed to break even', need == null ? '–' : pct(need)), R(pn, prev.length ? pct(winRate(prev)) : '–'), R('All trades', all.length ? pct(winRate(all)) : '–')]),
     wrap(`${bar(po.n ? po.k / po.n : 0, 'g')}<span>${po.n ? `${pct(po.k / po.n)} of your tagged trades by plan` : 'Tag a trade to start'}</span>`, [R('By plan in a row', row), R('Most common mistake', mis ? esc(mis) : 'none tagged'), R('Still to tag', month.length - po.n)]),
     wrap(`<div class="days">${$('days').innerHTML}</div>`, [R('Won', week.length ? `${week.filter(t => t.net > 0).length} of ${week.length}` : '–'), R('Last week', fmtU(lw), tone(lw)), R('Weekly stop', `−${riskEur(x.oneR && x.c.week * x.oneR)} · −${x.c.week}R`)]),
-    wrap(aw || al ? `<span>Average win ${u(aw)}</span>${bar(aw / top, 'g')}<span>Average loss ${u(al)}</span>${bar(al / top, 'l')}` : '<span>No closed trades yet this month</span>', [R('Earned per €1 lost', gl ? '€' + (gw / gl).toFixed(2) : '–'), R('Biggest win', wins.length ? fmtU(usum([wins.reduce((a, t) => t.net > a.net ? t : a)])) : '–'), R('Biggest loss', losses.length ? fmtU(usum([losses.reduce((a, t) => t.net < a.net ? t : a)])) : '–')])
+    wrap(aw || al ? `<span>Average win ${u(aw)}</span>${bar(aw / top, 'g')}<span>Average loss ${u(al)}</span>${bar(al / top, 'l')}` : '<span>No closed trades yet this month</span>', [R('Average trade', month.length ? fmtU((usum(month) ?? 0) / (month.filter(t => uval(t) != null).length || 1)) : '–'), R('Biggest win', wins.length ? fmtU(usum([wins.reduce((a, t) => t.net > a.net ? t : a)])) : '–'), R('Biggest loss', losses.length ? fmtU(usum([losses.reduce((a, t) => t.net < a.net ? t : a)])) : '–')]),
+    wrap(gw || gl ? `<span>Won ${eur(gw).slice(2)}</span>${bar(gw / Math.max(gw, gl), 'g')}<span>Lost ${eur(gl).slice(2)}</span>${bar(gl / Math.max(gw, gl), 'l')}` : '<span>No closed trades yet this month</span>', [R(pn, pf(prev)), R('This year', pf(between(all, new Date(now.getFullYear(), 0, 1), addDays(now, 1)))), R('All trades', pf(all))])
   ];
 }
 function countUp(root) { // numbers in the stat cards count up once, on the first view
@@ -973,6 +974,7 @@ const dayDate = k => new Date(k + 'T12:00');
 const between = (ts, a, b) => ts.filter(t => { const d = new Date(t.tOut); return d >= a && d < b; });
 const winRate = a => a.length ? a.filter(t => t.net > 0).length / a.length : 0;
 const avgAbs = a => a.length ? a.reduce((s, t) => s + Math.abs(t.net), 0) / a.length : 0;
+const pf = ts => { const l = -sum(ts.filter(t => t.net < 0)); return l > 0 ? (sum(ts.filter(t => t.net > 0)) / l).toFixed(2) : '–'; }; // profit factor: all € won ÷ all € lost; above 1 you make money
 const avgU = a => { const v = a.map(uval).filter(x => x != null); return v.length ? v.reduce((s, x) => s + Math.abs(x), 0) / v.length : 0; };
 // Private amounts: one eye (Balance tile, Your goals, Goals page) hides € amounts, remembered per device
 const hidM = () => localStorage.getItem('kompas-hidebal') === '1';
@@ -1244,7 +1246,8 @@ function renderHome(data) {
     ['Win rate', month.length ? pct(wins.length / month.length) : '–', `${wins.length} won · ${losses.length} lost`, '', 'trades', 'f:won'],
     ['Plan kept', planOf(month).txt, planOf(month).sub, '', 'trades', planOf(month).k === planOf(month).n ? 'f:all' : 'f:off'],
     ['This week', fmtU(uW), `${week.length} trades`, uW == null ? 'k-muted' : cls(uW), 'review'],
-    ['Win vs loss', avgU(losses) ? (avgU(wins) / avgU(losses)).toFixed(1) + '×' : '–', `avg ${fmtU(avgU(wins)).replace(/^[+\u2212]\u2060?/, '')} vs ${fmtU(avgU(losses)).replace(/^[+\u2212]\u2060?/, '')}`, '', 'insights']
+    ['Win vs loss', avgU(losses) ? (avgU(wins) / avgU(losses)).toFixed(1) + '×' : '–', `avg ${fmtU(avgU(wins)).replace(/^[+\u2212]\u2060?/, '')} vs ${fmtU(avgU(losses)).replace(/^[+\u2212]\u2060?/, '')}`, '', 'insights'],
+    ['Profit factor', pf(month), pf(month) !== '–' ? `€${pf(month)} won per €1 lost` : month.length ? 'no losing trades yet' : 'no trades yet', '', 'insights']
   ];
   renderOverview(month, now);
   const more = deckMore(all, month, week, wins, losses, now), kh = `<div class="kpi-track">${kpis.map(([k, v, sub, c, to, arg], i) => `<div class="k-glass kpi"${lnk(to, arg)}><span class="k-label">${k}</span><b class="${c}">${v}</b><small>${sub}</small>${more[i]}</div>`).join('')}</div><div class="k-dots kpi-dots" aria-hidden="true">${kpis.map(() => '<button type="button" tabindex="-1"></button>').join('')}</div>`;
@@ -1600,7 +1603,7 @@ function perReview(L, k) {
     ${prev?.focus ? `<div class="k-glass" style="padding:12px 16px;margin-bottom:8px"><span class="k-label">Your focus for this ${P.name}</span><div>${esc(prev.focus)}</div></div>` : ''}
     <div class="k-stats">
       <div class="k-glass kpi"><span class="k-label">Result</span><b class="${v == null ? 'k-muted' : cls(v)}">${fmtU(v)}</b><small>${ts.length} trades</small></div>
-      <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' : '–'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' + (pf(ts) !== '–' ? ' · profit factor ' + pf(ts) : '') : '–'}</small></div>
       <div class="k-glass kpi"><span class="k-label">By plan</span><b>${planOf(ts).txt}</b><small>${planOf(ts).sub}</small></div>
       <div class="k-glass kpi"><span class="k-label">Feeling · mistake</span><b style="font-size:20px">${esc(feel || '–')}</b><small>${esc(mis || 'no mistakes tagged')}</small></div>
     </div>
@@ -1665,7 +1668,7 @@ V.review = mon => {
     ${prev?.focus ? `<div class="k-glass" style="padding:14px 18px;margin-bottom:8px"><span class="k-label">Your focus for this week</span><div>${esc(prev.focus)}</div></div>` : ''}
     <div class="k-stats">
       <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(usum(ts) ?? 0)}">${fmtU(usum(ts))}</b><small>${ts.length} trades</small></div>
-      <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' : '–'}</small></div>
+      <div class="k-glass kpi"><span class="k-label">Won / lost</span><b>${ts.filter(t => t.net > 0).length} / ${ts.filter(t => t.net < 0).length}</b><small>${ts.length ? pct(winRate(ts)) + ' won' + (pf(ts) !== '–' ? ' · profit factor ' + pf(ts) : '') : '–'}</small></div>
       <div class="k-glass kpi"><span class="k-label">By plan</span><b>${planOf(ts).txt}</b><small>${planOf(ts).sub}</small></div>
       <div class="k-glass kpi"><span class="k-label">Feeling · mistake</span><b style="font-size:20px">${esc(feel || '–')}</b><small>${esc(mis || 'no mistakes tagged')}</small></div>
     </div>
@@ -1707,7 +1710,7 @@ V.insights = () => {
     <div class="k-stats" style="padding-top:6px">
       <div class="k-glass kpi"><span class="k-label">Result</span><b class="${cls(usum(ts) ?? 0)}">${fmtU(usum(ts))}</b><small>${ts.length} trades</small></div>
       <div class="k-glass kpi"><span class="k-label">Win rate</span><b>${ts.length ? pct(winRate(ts)) : '–'}</b><small>${ts.filter(t => t.net > 0).length} won</small></div>
-      <div class="k-glass kpi"><span class="k-label">Profit factor</span><b>${(() => { const l = -sum(ts.filter(t => t.net < 0)); return l ? (sum(ts.filter(t => t.net > 0)) / l).toFixed(2) : '–'; })()}</b><small>won € ÷ lost €</small></div>
+      <div class="k-glass kpi"><span class="k-label">Profit factor</span><b>${pf(ts)}</b><small>won € ÷ lost €</small></div>
     </div>
     ${groups.map(brk).join('')}`, el => {
     el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { insP = b.dataset.p; render(); });
